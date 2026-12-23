@@ -396,6 +396,13 @@ export default function Board({
 
       {isMobileView && (
         <NumericKeypad
+          size={puzzle.length}
+          remainingCounts={Object.fromEntries(
+            Array.from({ length: puzzle.length }, (_, i) => [
+              i + 1,
+              Math.max(0, puzzle.length - (digitCounts[i + 1] || 0)),
+            ])
+          )}
           onPress={(k) => {
             if (k === 'clear' || k === 'backspace' || k === 0) handleClearAction();
             else if (typeof k === 'number') handleNumberInput(k);

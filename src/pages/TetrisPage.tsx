@@ -577,13 +577,13 @@ export default function TetrisPage() {
       {(gameState === 'playing' || gameState === 'paused' || gameState === 'over') && (
         <div className={`tetris-container ${shaking ? 'arcade-shake' : ''}`}>
           <div className="tetris-side-panel tetris-left-panel">
-            <div className="tetris-score-box">
+            <div className="tetris-score-box tetris-hold-box">
               <div className="tetris-score-label">HOLD</div>
               {renderPreview(holdPiece, 4)}
               {!canHold && <div className="tetris-hold-locked">Locked</div>}
             </div>
             {combo > 1 && (
-              <div className="tetris-score-box" style={{ borderColor: '#38ff9c' }}>
+              <div className="tetris-score-box tetris-combo-box" style={{ borderColor: '#38ff9c' }}>
                 <div className="tetris-score-label">COMBO</div>
                 <div className="tetris-score-value" style={{ color: '#38ff9c' }}>
                   ×{combo}
@@ -628,35 +628,32 @@ export default function TetrisPage() {
           </div>
 
           <div className="tetris-side-panel tetris-right-panel">
-            <div className="tetris-score-box">
+            <div className="tetris-score-box tetris-next-box">
               <div className="tetris-score-label">NEXT</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="tetris-next-stack">
                 {nextQueue.slice(0, 3).map((p, idx) => (
                   <div
                     key={idx}
-                    style={{
-                      opacity: idx === 0 ? 1 : 0.72,
-                      transform: idx === 0 ? 'none' : 'scale(0.86)',
-                    }}
+                    className={idx === 0 ? 'tetris-next-primary' : 'tetris-next-extra'}
                   >
                     {renderPreview(p, 4)}
                   </div>
                 ))}
               </div>
             </div>
-            <div className="tetris-score-box">
+            <div className="tetris-score-box tetris-stat-score">
               <div className="tetris-score-label">SCORE</div>
               <div className="tetris-score-value">{score.toLocaleString()}</div>
             </div>
-            <div className="tetris-score-box">
-              <div className="tetris-score-label">LEVEL</div>
+            <div className="tetris-score-box tetris-stat-level">
+              <div className="tetris-score-label">LVL</div>
               <div className="tetris-score-value">{level}</div>
             </div>
-            <div className="tetris-score-box">
+            <div className="tetris-score-box tetris-stat-lines">
               <div className="tetris-score-label">LINES</div>
               <div className="tetris-score-value">{linesCleared}</div>
             </div>
-            <div className="tetris-score-box">
+            <div className="tetris-score-box tetris-best-box">
               <div className="tetris-score-label">BEST</div>
               <div className="tetris-score-value">{bestScore.toLocaleString()}</div>
             </div>

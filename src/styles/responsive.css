@@ -33,33 +33,39 @@
   }
 
   .game-layout {
-    padding: 12px;
+    padding: 8px 8px 24px;
+  }
+
+  .crt-screen-frame {
+    padding: 12px 8px;
   }
 
   .game-header {
-    margin: 0 auto 12px;
-    gap: 10px;
+    margin: 0 auto 10px;
+    gap: 8px;
+    padding: 8px 10px;
   }
 
   .game-title {
-    font-size: 20px;
+    font-size: 13px;
   }
 
   .back-button {
-    padding: 10px 14px;
-    font-size: 13px;
-    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 11px;
+    min-height: 38px;
   }
 
   .board-card {
-    padding: 12px;
+    padding: 8px;
+    gap: 10px;
   }
 
   .game-toolbar {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
-    margin-bottom: 12px;
+    gap: 8px;
+    margin-bottom: 10px;
   }
 
   .toolbar-group {
@@ -68,11 +74,11 @@
 
   .board-card {
     flex-direction: column;
-    padding: 12px;
   }
 
   .board-left {
     flex: 0 0 auto;
+    width: 100%;
   }
 
   .sudoku-side {
@@ -83,44 +89,107 @@
     display: flex;
   }
 
+  .sudoku-action-row,
   .sudoku-action-row.mobile-only {
-    display: flex;
-  }
-
-  .sudoku-action-row {
-    gap: 6px;
-    padding: 6px 8px;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    justify-items: center;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto 8px;
+    justify-items: stretch;
   }
 
   .sudoku-action-row .sudoku-action-btn {
-    min-width: 48px;
-    height: 48px;
-    font-size: 18px;
-    border-radius: 12px;
+    min-width: 0;
+    width: 100%;
+    height: 40px;
+    font-size: 15px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .board {
+    width: 100%;
+    max-width: 440px;
+    grid-template-rows: none;
+    gap: 2px;
   }
 
   .row {
-    grid-template-columns: repeat(var(--cols, 9), 1fr);
+    width: 100%;
+    grid-template-columns: repeat(var(--cols, 9), minmax(0, 1fr));
+    gap: 2px;
   }
 
   .cell {
     width: 100%;
     height: auto;
-    aspect-ratio: 1;
-    font-size: clamp(16px, 4.5vw, 22px);
+    aspect-ratio: 1 / 1;
+    font-size: clamp(14px, 4.4vw, 21px);
     min-width: 0;
+    padding: 0;
     touch-action: manipulation;
   }
 
-  .board {
-    gap: 3px;
+  .sudoku-mobile-keypad {
+    width: 100%;
+    max-width: 440px;
+    margin: 10px auto 0;
+    padding: 8px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
   }
 
-  .row {
-    gap: 3px;
+  .sudoku-keypad-numbers {
+    display: grid;
+    gap: 6px;
+  }
+
+  .sudoku-keypad-number {
+    height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .sudoku-keypad-number:active {
+    background: rgba(var(--game-accent-rgb, 124, 156, 255), 0.28);
+    border-color: var(--game-accent);
+    transform: scale(0.95);
+  }
+
+  .sudoku-keypad-number.is-complete {
+    opacity: 0.35;
+  }
+
+  .sudoku-keypad-digit {
+    font-size: 17px;
+    line-height: 1.05;
+  }
+
+  .sudoku-keypad-count {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    margin-top: 1px;
+  }
+
+  .sudoku-keypad-clear {
+    font-size: 18px;
+    color: var(--danger);
+    border-color: rgba(255, 77, 121, 0.35);
   }
 
   .timer-display {

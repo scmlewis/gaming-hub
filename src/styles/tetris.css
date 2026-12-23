@@ -245,68 +245,166 @@
   font-style: italic;
 }
 
+.tetris-next-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tetris-next-extra {
+  opacity: 0.72;
+  transform: scale(0.86);
+}
+
 /* Responsive */
 @media (max-width: 640px) {
-  .tetris-board {
-    grid-template-columns: repeat(10, 26px);
-    grid-template-rows: repeat(20, 26px);
-  }
-
-  .tetris-cell {
-    width: 26px;
-    height: 26px;
+  .tetris-toolbar {
+    margin-bottom: 10px;
   }
 
   .tetris-container {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'hold stats next'
+      'board board board';
     align-items: center;
-  }
-
-  .tetris-side-panel {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
+    justify-items: center;
     gap: 8px;
-    min-width: unset;
+    width: 100%;
   }
 
   .tetris-left-panel {
-    order: -1;
-    margin-bottom: 8px;
+    grid-area: hold;
+    display: contents;
+  }
+
+  .tetris-hold-box {
+    grid-area: hold;
+    min-width: 66px;
+    padding: 6px !important;
+  }
+
+  .tetris-combo-box {
+    display: none;
   }
 
   .tetris-right-panel {
-    margin-top: 8px;
+    display: contents;
   }
 
-  .tetris-score-box {
-    padding: 8px 12px;
-    min-width: 70px;
+  .tetris-next-box {
+    grid-area: next;
+    min-width: 66px;
+    padding: 6px !important;
   }
 
-  .tetris-score-value {
-    font-size: 18px;
+  .tetris-next-extra {
+    display: none;
   }
 
-  .tetris-preview-cell {
-    width: 14px;
-    height: 14px;
+  .tetris-best-box {
+    display: none;
   }
 
-  .tetris-preview-empty {
-    width: 60px;
-    height: 60px;
+  .tetris-stat-score,
+  .tetris-stat-level,
+  .tetris-stat-lines {
+    grid-area: stats;
+    padding: 4px 6px !important;
+    min-width: 0;
+    background: transparent !important;
+    border: none !important;
   }
-}
 
-@media (max-width: 400px) {
+  /* Arrange score / lvl / lines neatly across the middle cell */
+  .tetris-stat-score {
+    justify-self: center;
+    align-self: start;
+    margin-top: 2px;
+  }
+
+  .tetris-stat-level {
+    justify-self: start;
+    align-self: end;
+    margin-left: 8px;
+    margin-bottom: 2px;
+  }
+
+  .tetris-stat-lines {
+    justify-self: end;
+    align-self: end;
+    margin-right: 8px;
+    margin-bottom: 2px;
+  }
+
+  .tetris-board-wrapper {
+    grid-area: board;
+  }
+
   .tetris-board {
-    grid-template-columns: repeat(10, 22px);
-    grid-template-rows: repeat(20, 22px);
+    --tetris-cell-size: clamp(
+      14px,
+      min(calc((100vw - 44px) / 10), calc((100dvh - 320px) / 20)),
+      24px
+    );
+    grid-template-columns: repeat(10, var(--tetris-cell-size));
+    grid-template-rows: repeat(20, var(--tetris-cell-size));
   }
 
   .tetris-cell {
-    width: 22px;
-    height: 22px;
+    width: var(--tetris-cell-size);
+    height: var(--tetris-cell-size);
+  }
+
+  .tetris-score-box {
+    padding: 6px 8px;
+  }
+
+  .tetris-score-label {
+    font-size: 9px;
+    margin-bottom: 3px;
+    letter-spacing: 0.6px;
+  }
+
+  .tetris-score-value {
+    font-size: 15px;
+    line-height: 1.1;
+  }
+
+  .tetris-preview-cell {
+    width: 11px;
+    height: 11px;
+  }
+
+  .tetris-preview-empty {
+    width: 48px;
+    height: 48px;
+  }
+
+  .tetris-mobile-controls {
+    margin-top: 10px;
+    width: 100%;
+    max-width: 340px;
+    margin-left: auto;
+    margin-right: auto;
+    gap: 6px;
+  }
+
+  .tetris-mobile-row {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .tetris-mobile-btn {
+    flex: 1 1 0;
+    width: auto;
+    height: 46px;
+    font-size: 18px;
+    border-radius: var(--radius-sm);
+  }
+
+  .tetris-mobile-note {
+    display: none;
   }
 }
