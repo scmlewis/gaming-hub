@@ -68,6 +68,18 @@ export default function Board({
     pushHistory,
   } = useSudoku({ difficulty, size, peerHighlightEnabled, fixedCellStyle, seed });
 
+  const selectedValue = selected ? puzzle[selected[0]]?.[selected[1]] ?? null : null;
+  const digitCounts = React.useMemo(() => {
+    const counts: Record<number, number> = {};
+    for (let r = 0; r < puzzle.length; r++) {
+      for (let c = 0; c < puzzle[r].length; c++) {
+        const v = puzzle[r][c];
+        if (v) counts[v] = (counts[v] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [puzzle]);
+
   const actionButtons = (
     <>
       <button
@@ -280,6 +292,7 @@ export default function Board({
                     fixedStyle={fixedCellStyle}
                     selected={selected ? selected[0] === r && selected[1] === c : false}
                     peer={peerHighlightEnabled ? peers.has(`${r}-${c}`) : false}
+                    sameValue={Boolean(selectedValue && val === selectedValue)}
                     wrong={!!checkWrong[`${r}-${c}`]}
                     onClick={() => handleClick(r, c)}
                     invalid={!!invalidCells[`${r}-${c}`]}
@@ -305,16 +318,21 @@ export default function Board({
             {actionButtons}
           </div>
           <div className="sudoku-numpad" role="grid" aria-label="Number pad">
-            {Array.from({ length: puzzle.length }, (_, i) => i + 1).map((n) => (
-              <button
-                key={n}
-                className="sudoku-numpad-btn"
-                onClick={() => handleNumberInput(n)}
-                aria-label={`Number ${n}`}
-              >
-                {n}
-              </button>
-            ))}
+            {Array.from({ length: puzzle.length }, (_, i) => i + 1).map((n) => {
+              const remaining = Math.max(0, puzzle.length - (digitCounts[n] || 0));
+              return (
+                <button
+                  key={n}
+                  className={`sudoku-numpad-btn ${remaining === 0 ? 'is-complete' : ''}`}
+                  onClick={() => handleNumberInput(n)}
+                  aria-label={`Number ${n}`}
+                  title={`${remaining} remaining`}
+                >
+                  <span>{n}</span>
+                  <span className="sudoku-numpad-count">{remaining}</span>
+                </button>
+              );
+            })}
             <button
               className="sudoku-numpad-btn wide"
               onClick={handleClearAction}

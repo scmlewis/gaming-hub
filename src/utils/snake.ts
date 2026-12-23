@@ -20,8 +20,18 @@ export function createInitialSnake(rows: number, cols: number): Point[] {
   ];
 }
 
-export function generateFood(snake: Point[], rows: number, cols: number): Point {
+export function generateFood(
+  snake: Point[],
+  rows: number,
+  cols: number,
+  extraOccupied?: Point[]
+): Point {
   const occupied = new Set(snake.map((p) => `${p.x},${p.y}`));
+  if (extraOccupied) {
+    for (const p of extraOccupied) {
+      occupied.add(`${p.x},${p.y}`);
+    }
+  }
   const available: Point[] = [];
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -32,6 +42,15 @@ export function generateFood(snake: Point[], rows: number, cols: number): Point 
   }
   if (available.length === 0) return { x: 0, y: 0 };
   return available[Math.floor(Math.random() * available.length)];
+}
+
+export function isOppositeDirection(a: Direction, b: Direction): boolean {
+  return (
+    (a === 'UP' && b === 'DOWN') ||
+    (a === 'DOWN' && b === 'UP') ||
+    (a === 'LEFT' && b === 'RIGHT') ||
+    (a === 'RIGHT' && b === 'LEFT')
+  );
 }
 
 function getNextHead(head: Point, direction: Direction): Point {
@@ -52,22 +71,30 @@ export function moveSnake(
   direction: Direction,
   food: Point,
   rows: number,
-  cols: number
+  cols: number,
+  wrapWalls = false
 ): { snake: Point[]; ate: boolean; gameOver: boolean } {
   const head = snake[0];
-  const newHead = getNextHead(head, direction);
+  let newHead = getNextHead(head, direction);
 
-  if (newHead.x < 0 || newHead.x >= cols || newHead.y < 0 || newHead.y >= rows) {
+  if (wrapWalls) {
+    newHead = {
+      x: (newHead.x + cols) % cols,
+      y: (newHead.y + rows) % rows,
+    };
+  } else if (newHead.x < 0 || newHead.x >= cols || newHead.y < 0 || newHead.y >= rows) {
     return { snake, ate: false, gameOver: true };
   }
 
-  for (let i = 0; i < snake.length; i++) {
+  const ate = newHead.x === food.x && newHead.y === food.y;
+  // Moving into the tail cell is valid if we aren't growing this tick
+  const bodyLimit = ate ? snake.length : snake.length - 1;
+  for (let i = 0; i < bodyLimit; i++) {
     if (snake[i].x === newHead.x && snake[i].y === newHead.y) {
       return { snake, ate: false, gameOver: true };
     }
   }
 
-  const ate = newHead.x === food.x && newHead.y === food.y;
   const newSnake = [newHead, ...snake];
   if (!ate) {
     newSnake.pop();
@@ -77,7 +104,7 @@ export function moveSnake(
 }
 
 export function getSpeed(score: number): number {
-  const base = 150;
-  const decrement = Math.floor(score / 5) * 10;
-  return Math.max(base - decrement, 50);
+  const base = 145;
+  const decrement = Math.floor(score / 4) * 9;
+  return Math.max(base - decrement, 55);
 }

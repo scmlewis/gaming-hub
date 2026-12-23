@@ -12,13 +12,13 @@ export const BOARD_WIDTH = 10;
 export const BOARD_HEIGHT = 20;
 
 export const PIECE_COLORS: Record<TetrominoType, string> = {
-  I: '#06b6d4',
-  O: '#eab308',
-  T: '#8b5cf6',
-  S: '#22c55e',
-  Z: '#ef4444',
-  J: '#3b82f6',
-  L: '#f97316',
+  I: '#00e5ff',
+  O: '#ffb000',
+  T: '#b388ff',
+  S: '#38ff9c',
+  Z: '#ff4d79',
+  J: '#5ca9ff',
+  L: '#ff8a3d',
 };
 
 const TETROMINO_SHAPES: Record<TetrominoType, number[][][]> = {
@@ -186,11 +186,24 @@ export function createEmptyBoard(): Board {
   );
 }
 
-export function getRandomTetromino(): Tetromino {
-  const type = TETROMINO_TYPES[Math.floor(Math.random() * TETROMINO_TYPES.length)];
-  const shape = TETROMINO_SHAPES[type][0];
+export function createTetromino(type: TetrominoType): Tetromino {
+  const shape = TETROMINO_SHAPES[type][0].map((row) => [...row]);
   const x = Math.floor((BOARD_WIDTH - shape[0].length) / 2);
   return { type, shape, position: { x, y: 0 } };
+}
+
+export function createBag(): TetrominoType[] {
+  const bag = [...TETROMINO_TYPES];
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+  return bag;
+}
+
+export function getRandomTetromino(): Tetromino {
+  const type = TETROMINO_TYPES[Math.floor(Math.random() * TETROMINO_TYPES.length)];
+  return createTetromino(type);
 }
 
 export function getTetrominoShape(type: TetrominoType, rotation: number): number[][] {
@@ -210,6 +223,31 @@ export function rotatePiece(shape: number[][], dir: 1 | -1): number[][] {
     }
   }
   return rotated;
+}
+
+// Simplified SRS wall-kick offsets
+export function getKickOffsets(type: TetrominoType): Position[] {
+  if (type === 'I') {
+    return [
+      { x: 0, y: 0 },
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+      { x: -2, y: 0 },
+      { x: 2, y: 0 },
+      { x: 0, y: -1 },
+      { x: 0, y: -2 },
+    ];
+  }
+  return [
+    { x: 0, y: 0 },
+    { x: -1, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0, y: -1 },
+    { x: -1, y: -1 },
+    { x: 1, y: -1 },
+    { x: -2, y: 0 },
+    { x: 2, y: 0 },
+  ];
 }
 
 export function isValidPosition(board: Board, shape: number[][], pos: Position): boolean {

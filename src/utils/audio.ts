@@ -1,11 +1,43 @@
-// Native Web Audio API Sound Synthesizer for Gaming Hub
+// Safe localStorage helpers for browser and test environments
+function safeGetStorage(key: string): string | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(key);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function safeSetStorage(key: string, value: string): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// Retro Arcade Web Audio API Synthesizer for Gaming Hub
 let audioCtx: AudioContext | null = null;
-let isMutedGlobal = localStorage.getItem('gaming_hub_mute') === 'true';
+let isMutedGlobal: boolean | null = null;
+let volumeGlobal: number | null = null;
+
+function ensurePrefsLoaded() {
+  if (isMutedGlobal === null) {
+    isMutedGlobal = safeGetStorage('gaming_hub_mute') === 'true';
+  }
+  if (volumeGlobal === null) {
+    const saved = Number(safeGetStorage('gaming_hub_volume'));
+    volumeGlobal = Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.7;
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  if (!audioCtx) {
-    // Standard and vendor-prefixed AudioContext
+  if (!audioCtx || audioCtx.state === 'closed') {
     const AudioContextClass =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -13,105 +45,148 @@ function getAudioContext(): AudioContext | null {
       audioCtx = new AudioContextClass();
     }
   }
-  // Resume if suspended (browser security policies)
   if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
+    audioCtx.resume().catch(() => {});
   }
   return audioCtx;
 }
 
+function playTone(
+  type: OscillatorType,
+  startFreq: number,
+  endFreq: number,
+  duration: number,
+  gainLevel: number,
+  delay = 0
+) {
+  ensurePrefsLoaded();
+  if (isMutedGlobal || !volumeGlobal) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const peak = Math.max(0.001, gainLevel * volumeGlobal);
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(Math.max(20, startFreq), now);
+  if (endFreq !== startFreq) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+  }
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(peak, now + Math.min(0.01, duration * 0.25));
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + duration + 0.01);
+}
+
 export const audioService = {
   isMuted() {
-    return isMutedGlobal;
+    ensurePrefsLoaded();
+    return Boolean(isMutedGlobal);
   },
 
   setMuted(muted: boolean) {
+    ensurePrefsLoaded();
     isMutedGlobal = muted;
-    localStorage.setItem('gaming_hub_mute', String(muted));
+    safeSetStorage('gaming_hub_mute', String(muted));
   },
 
   toggleMute() {
-    this.setMuted(!isMutedGlobal);
-    return isMutedGlobal;
+    ensurePrefsLoaded();
+    const next = !isMutedGlobal;
+    this.setMuted(next);
+    return next;
+  },
+
+  getVolume() {
+    ensurePrefsLoaded();
+    return volumeGlobal ?? 0.7;
+  },
+
+  setVolume(vol: number) {
+    const clamped = Math.max(0, Math.min(1, vol));
+    volumeGlobal = clamped;
+    safeSetStorage('gaming_hub_volume', String(clamped));
   },
 
   playClick() {
-    if (isMutedGlobal) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(400, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.08);
-
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start();
-    osc.stop(ctx.currentTime + 0.08);
+    playTone('square', 520, 260, 0.045, 0.06);
   },
 
   playMove() {
-    if (isMutedGlobal) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
+    playTone('triangle', 280, 460, 0.08, 0.06);
+  },
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+  playRotate() {
+    playTone('square', 380, 620, 0.055, 0.05);
+  },
 
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(250, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(500, ctx.currentTime + 0.12);
+  playDrop() {
+    playTone('sawtooth', 160, 55, 0.1, 0.11);
+  },
 
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+  playLineClear(lines = 1) {
+    if (lines >= 4) {
+      this.playTetris();
+      return;
+    }
+    const base = 330 + lines * 70;
+    playTone('square', base, base * 1.25, 0.08, 0.08, 0);
+    playTone('square', base * 1.25, base * 1.5, 0.1, 0.08, 0.06);
+  },
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+  playTetris() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, i) => playTone('square', f, f * 1.02, 0.14, 0.08, i * 0.055));
+  },
 
-    osc.start();
-    osc.stop(ctx.currentTime + 0.12);
+  playEat() {
+    playTone('square', 440, 880, 0.06, 0.08, 0);
+    playTone('square', 660, 1180, 0.08, 0.06, 0.05);
+  },
+
+  playMerge(value = 4) {
+    const pitch = Math.min(980, 220 + Math.log2(Math.max(2, value)) * 68);
+    playTone('triangle', pitch, pitch * 1.25, 0.09, 0.08);
+  },
+
+  playFlip() {
+    playTone('triangle', 320, 420, 0.06, 0.05);
+  },
+
+  playFlag() {
+    playTone('square', 640, 820, 0.05, 0.06);
+  },
+
+  playHint() {
+    playTone('sine', 523.25, 783.99, 0.12, 0.08, 0);
+    playTone('sine', 783.99, 1046.5, 0.16, 0.06, 0.08);
+  },
+
+  playError() {
+    playTone('sawtooth', 180, 110, 0.14, 0.1, 0);
+    playTone('sawtooth', 140, 90, 0.14, 0.08, 0.09);
   },
 
   playSuccess() {
-    if (isMutedGlobal) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    // Play a pleasant major arpeggio/chord quickly
-    const notes = [261.63, 329.63, 392.0, 523.25]; // C4, E4, G4, C5
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.06);
-
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + idx * 0.06 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.06 + 0.25);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime + idx * 0.06);
-      osc.stop(ctx.currentTime + idx * 0.06 + 0.25);
-    });
+    const notes = [261.63, 329.63, 392.0, 523.25];
+    notes.forEach((freq, idx) => playTone('square', freq, freq, 0.14, 0.05, idx * 0.055));
   },
 
   playExplosion() {
-    if (isMutedGlobal) return;
+    ensurePrefsLoaded();
+    if (isMutedGlobal || !volumeGlobal) return;
     const ctx = getAudioContext();
     if (!ctx) return;
 
-    // Create white noise source
-    const bufferSize = ctx.sampleRate * 0.5; // 0.5 seconds
+    const bufferSize = Math.floor(ctx.sampleRate * 0.45);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -121,47 +196,28 @@ export const audioService = {
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
 
-    // Lowpass filter to make it sound like a boom
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(600, ctx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.5);
+    filter.frequency.setValueAtTime(750, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + 0.45);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.35, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    gain.gain.setValueAtTime(0.32 * volumeGlobal, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
 
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
 
     noise.start();
-    noise.stop(ctx.currentTime + 0.5);
+    noise.stop(ctx.currentTime + 0.45);
   },
 
   playWin() {
-    if (isMutedGlobal) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    // A rising harmonic cascade
-    const chords = [349.23, 440.0, 523.25, 659.25, 783.99, 1046.5]; // F major 7 -> C
-    chords.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.1);
-
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + idx * 0.1 + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.1 + 0.5);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime + idx * 0.1);
-      osc.stop(ctx.currentTime + idx * 0.1 + 0.55);
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    const delays = [0, 0.08, 0.16, 0.24, 0.36, 0.46];
+    fanfare.forEach((freq, idx) => {
+      playTone('square', freq, freq, idx === fanfare.length - 1 ? 0.38 : 0.12, 0.06, delays[idx]);
     });
   },
 };

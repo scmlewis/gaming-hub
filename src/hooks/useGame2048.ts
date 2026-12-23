@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { STORAGE_KEYS, MAX_MOVE_HISTORY } from '../constants';
-import { recordGame } from '../utils/stats';
+import { recordGame, recordScore } from '../utils/stats';
 import { TILE_THEMES } from '../utils/themes2048';
 import { audioService } from '../utils/audio';
 import {
@@ -67,7 +67,9 @@ export default function useGame2048() {
   const [muted, setMuted] = useState(() => audioService.isMuted());
   const [showConfetti, setShowConfetti] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [scorePopups, setScorePopups] = useState<Array<{ id: number; value: number }>>([]);
   const isAnimating = useRef(false);
+  const popupIdRef = useRef(1);
 
   const toggleMute = () => {
     const nextVal = audioService.toggleMute();
@@ -117,7 +119,12 @@ export default function useGame2048() {
       triggerHaptic(8);
 
       if (addedScore > 0) {
-        audioService.playSuccess();
+        audioService.playMerge(addedScore);
+        const pid = popupIdRef.current++;
+        setScorePopups((prev) => [...prev.slice(-3), { id: pid, value: addedScore }]);
+        window.setTimeout(() => {
+          setScorePopups((prev) => prev.filter((p) => p.id !== pid));
+        }, 760);
       } else {
         audioService.playMove();
       }
@@ -222,6 +229,7 @@ export default function useGame2048() {
           setBestScore(newScore);
           localStorage.setItem(STORAGE_KEYS.GAME_2048_BEST, String(newScore));
         }
+        recordScore('game2048', newScore);
 
         setMoveHistory((prev) => {
           const newHistory = [
@@ -351,6 +359,7 @@ export default function useGame2048() {
     muted,
     showConfetti,
     statsOpen,
+    scorePopups,
     touchStart,
     isAnimating,
     // Setters

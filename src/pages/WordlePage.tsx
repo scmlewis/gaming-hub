@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import GameLayout from '../components/GameLayout';
 import Icon from '../components/icons';
 import Dropdown from '../components/Dropdown';
@@ -7,7 +7,8 @@ import Confetti from '../components/Confetti';
 import StatsModal from '../components/StatsModal';
 import ShareButton from '../components/ShareButton';
 import { STORAGE_KEYS } from '../constants';
-import { recordGame, getStats } from '../utils/stats';
+import { recordGame, recordWordleWin, getStats } from '../utils/stats';
+import { audioService } from '../utils/audio';
 import {
   GuessResult,
   LetterState,
@@ -58,11 +59,14 @@ export default function WordlePage() {
     return getRandomWord();
   };
 
-  const validateWord = (word: string) => {
-    if (language === 'fr') return isValidWordFR(word);
-    if (language === 'es') return isValidWordES(word);
-    return isValidWord(word);
-  };
+  const validateWord = useCallback(
+    (word: string) => {
+      if (language === 'fr') return isValidWordFR(word);
+      if (language === 'es') return isValidWordES(word);
+      return isValidWord(word);
+    },
+    [language]
+  );
 
   const getKeyboardLayout = () => {
     if (language === 'fr') return KEYBOARD_ROWS_FR;
@@ -107,15 +111,16 @@ export default function WordlePage() {
     setShowConfetti(false);
   }
 
-  function showMessage(msg: string, duration = 1500) {
+  const showMessage = useCallback((msg: string, duration = 1500) => {
     setMessage(msg);
     setTimeout(() => setMessage(null), duration);
-  }
+  }, []);
 
-  function submitGuess() {
+  const submitGuess = useCallback(() => {
     if (currentGuess.length !== 5) {
       setShake(true);
       setTimeout(() => setShake(false), 500);
+      audioService.playError();
       showMessage('Not enough letters');
       return;
     }
@@ -123,6 +128,7 @@ export default function WordlePage() {
     if (!skipValidation && !validateWord(currentGuess)) {
       setShake(true);
       setTimeout(() => setShake(false), 500);
+      audioService.playError();
       showMessage('Not in word list');
       return;
     }
@@ -130,6 +136,7 @@ export default function WordlePage() {
     const result = checkGuess(currentGuess, answer);
     const newGuesses = [...guesses, result];
     setGuesses(newGuesses);
+    audioService.playFlip();
 
     // Update keyboard states
     const newKeyStates = { ...keyStates };
@@ -151,13 +158,16 @@ export default function WordlePage() {
       setGameState('won');
       setShowConfetti(true);
       recordGame('wordle', true);
+      recordWordleWin(newGuesses.length);
+      audioService.playWin();
       showMessage('Excellent!', 3000);
     } else if (newGuesses.length >= MAX_GUESSES) {
       setGameState('lost');
       recordGame('wordle', false);
+      audioService.playExplosion();
       showMessage(answer, 5000);
     }
-  }
+  }, [answer, currentGuess, guesses, keyStates, showMessage, skipValidation, validateWord]);
 
   function handleKey(key: string) {
     if (gameState !== 'playing') return;

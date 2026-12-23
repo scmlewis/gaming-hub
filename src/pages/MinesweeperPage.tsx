@@ -51,6 +51,7 @@ const MinesweeperGrid = React.memo(function MinesweeperGrid({
   onToggleFlag,
 }: MinesweeperGridProps) {
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
+  const pointerTimerRef = React.useRef<number | null>(null);
 
   return (
     <div className="minesweeper-grid-wrap">
@@ -68,8 +69,6 @@ const MinesweeperGrid = React.memo(function MinesweeperGrid({
       >
         {grid.map((row, r) =>
           row.map((cell, c) => {
-            let pointerTimer: number | null = null;
-
             const onAux = (e: React.MouseEvent) => {
               e.preventDefault();
               if (e.button === 1) {
@@ -82,31 +81,32 @@ const MinesweeperGrid = React.memo(function MinesweeperGrid({
             const onPointerDown = (e: React.PointerEvent) => {
               if (e.pointerType === 'touch') {
                 touchStartRef.current = { x: e.clientX, y: e.clientY };
-                pointerTimer = window.setTimeout(() => {
+                if (pointerTimerRef.current) clearTimeout(pointerTimerRef.current);
+                pointerTimerRef.current = window.setTimeout(() => {
                   if (gameState === 'playing' && !grid[r][c].isRevealed) {
                     onToggleFlag(r, c);
                   }
-                  pointerTimer = null;
+                  pointerTimerRef.current = null;
                 }, 500);
               }
             };
 
             const onPointerUp = () => {
-              if (pointerTimer) {
-                clearTimeout(pointerTimer as number);
-                pointerTimer = null;
+              if (pointerTimerRef.current) {
+                clearTimeout(pointerTimerRef.current);
+                pointerTimerRef.current = null;
                 onCellClick(r, c);
               }
             };
 
             const onPointerMove = (e: React.PointerEvent) => {
-              if (pointerTimer && touchStartRef.current) {
+              if (pointerTimerRef.current && touchStartRef.current) {
                 const dx = e.clientX - touchStartRef.current.x;
                 const dy = e.clientY - touchStartRef.current.y;
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 if (dist > 10) {
-                  clearTimeout(pointerTimer as number);
-                  pointerTimer = null;
+                  clearTimeout(pointerTimerRef.current);
+                  pointerTimerRef.current = null;
                 }
               }
             };

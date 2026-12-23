@@ -6,23 +6,32 @@ type Props = {
   particleCount?: number;
 };
 
-export default function Confetti({ active, duration = 3000, particleCount = 80 }: Props) {
+export default function Confetti({ active, duration = 2800, particleCount = 72 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     if (!active) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Set canvas to full viewport
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
 
-    const colors = ['#7a5cff', '#22c55e', '#f43f5e', '#f59e0b', '#06b6d4', '#ec4899', '#ffffff'];
+    // Retro phosphor arcade palette
+    const colors = ['#38ff9c', '#00e5ff', '#ffb000', '#ff4d94', '#b388ff', '#f8ffda'];
 
     interface Particle {
       x: number;
@@ -34,60 +43,55 @@ export default function Confetti({ active, duration = 3000, particleCount = 80 }
       rotation: number;
       rotationSpeed: number;
       gravity: number;
-      opacity: number;
     }
 
     const particles: Particle[] = [];
     for (let i = 0; i < particleCount; i++) {
       particles.push({
         x: Math.random() * canvas.width,
-        y: canvas.height + Math.random() * 50,
-        vx: (Math.random() - 0.5) * 8,
-        vy: -(Math.random() * 12 + 6),
-        size: Math.random() * 6 + 3,
+        y: canvas.height + Math.random() * 40,
+        vx: (Math.random() - 0.5) * 420,
+        vy: -(Math.random() * 520 + 360),
+        size: Math.floor(Math.random() * 5) * 2 + 6,
         color: colors[Math.floor(Math.random() * colors.length)],
-        rotation: Math.random() * 360,
-        rotationSpeed: (Math.random() - 0.5) * 10,
-        gravity: 0.15,
-        opacity: 1,
+        rotation: Math.random() * Math.PI * 2,
+        rotationSpeed: (Math.random() - 0.5) * 8,
+        gravity: 680,
       });
     }
 
-    let animationId: number;
-    const startTime = Date.now();
+    let animationId = 0;
+    const startTime = performance.now();
+    let lastTime = startTime;
 
-    function animate() {
+    function animate(now: number) {
       if (!canvas || !ctx) return;
-      const elapsed = Date.now() - startTime;
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = now - startTime;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      let alive = false;
+      const fadeProgress = Math.max(0, (elapsed - duration * 0.65) / (duration * 0.35));
+      const alpha = Math.max(0, 1 - fadeProgress);
+
       for (const p of particles) {
-        if (p.opacity <= 0) continue;
-        alive = true;
-
-        p.x += p.vx;
-        p.vy += p.gravity;
-        p.y += p.vy;
-        p.rotation += p.rotationSpeed;
-        p.vx *= 0.99;
-
-        // Fade out in the last 30% of duration
-        if (elapsed > duration * 0.7) {
-          p.opacity -= 0.02;
-        }
+        p.x += p.vx * dt;
+        p.vy += p.gravity * dt;
+        p.y += p.vy * dt;
+        p.rotation += p.rotationSpeed * dt;
+        p.vx *= Math.pow(0.55, dt);
 
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate((p.rotation * Math.PI) / 180);
-        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.rotate(p.rotation);
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
         ctx.restore();
       }
 
-      if (alive && elapsed < duration) {
+      if (elapsed < duration) {
         animationId = requestAnimationFrame(animate);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -98,6 +102,7 @@ export default function Confetti({ active, duration = 3000, particleCount = 80 }
 
     return () => {
       cancelAnimationFrame(animationId);
+      window.removeEventListener('resize', resize);
     };
   }, [active, duration, particleCount]);
 

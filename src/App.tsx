@@ -1,5 +1,6 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { ArcadeProvider } from './components/ArcadeContext';
 import Home from './pages/Home';
 
 const SudokuPage = React.lazy(() => import('./pages/SudokuPage'));
@@ -12,44 +13,34 @@ const SnakePage = React.lazy(() => import('./pages/SnakePage'));
 
 function GameFallback() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        minHeight: '100dvh',
-        fontFamily: 'var(--font-display)',
-        color: 'var(--text-tertiary)',
-        fontSize: '18px',
-      }}
-    >
-      Loading...
+    <div className="crt-loading">
+      <div className="crt-loading-text">
+        LOADING CABINET<span className="crt-blink">_</span>
+      </div>
     </div>
   );
 }
 
 export default function App() {
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }, []);
-
   return (
-    <div className="app-root">
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <Suspense fallback={<GameFallback />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/sudoku" element={<SudokuPage />} />
-            <Route path="/minesweeper" element={<MinesweeperPage />} />
-            <Route path="/2048" element={<Game2048Page />} />
-            <Route path="/wordle" element={<WordlePage />} />
-            <Route path="/tetris" element={<TetrisPage />} />
-            <Route path="/nonogram" element={<NonogramPage />} />
-            <Route path="/snake" element={<SnakePage />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </div>
+    <ArcadeProvider>
+      <div className="app-root">
+        <div className="crt-overlay" aria-hidden="true" />
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <Suspense fallback={<GameFallback />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/sudoku" element={<SudokuPage />} />
+              <Route path="/minesweeper" element={<MinesweeperPage />} />
+              <Route path="/2048" element={<Game2048Page />} />
+              <Route path="/wordle" element={<WordlePage />} />
+              <Route path="/tetris" element={<TetrisPage />} />
+              <Route path="/nonogram" element={<NonogramPage />} />
+              <Route path="/snake" element={<SnakePage />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </div>
+    </ArcadeProvider>
   );
 }

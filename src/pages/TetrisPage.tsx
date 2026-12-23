@@ -6,17 +6,20 @@ import Confetti from '../components/Confetti';
 import StatsModal from '../components/StatsModal';
 import ShareButton from '../components/ShareButton';
 import { STORAGE_KEYS } from '../constants';
-import { recordGame, getStats } from '../utils/stats';
+import { recordGame, recordScore, getStats } from '../utils/stats';
 import { audioService } from '../utils/audio';
 import {
   Board,
   Tetromino,
+  TetrominoType,
   BOARD_WIDTH,
   BOARD_HEIGHT,
   PIECE_COLORS,
+  createBag,
   createEmptyBoard,
-  getRandomTetromino,
+  createTetromino,
   rotatePiece,
+  getKickOffsets,
   isValidPosition,
   placePiece,
   clearLines,
@@ -33,40 +36,50 @@ function calculateLevel(linesCleared: number, startLevel: number): number {
 }
 
 function getDropInterval(level: number): number {
-  return Math.max(50, 800 - (level - 1) * 50);
+  return Math.max(55, 800 - (level - 1) * 55);
 }
 
 export default function TetrisPage() {
   const [board, setBoard] = useState<Board>(createEmptyBoard());
   const [currentPiece, setCurrentPiece] = useState<Tetromino | null>(null);
-  const [nextPiece, setNextPiece] = useState<Tetromino | null>(null);
+  const [nextQueue, setNextQueue] = useState<Tetromino[]>([]);
   const [holdPiece, setHoldPiece] = useState<Tetromino | null>(null);
   const [canHold, setCanHold] = useState(true);
   const [gameState, setGameState] = useState<GameState>('idle');
   const [score, setScore] = useState(0);
   const [linesCleared, setLinesCleared] = useState(0);
   const [level, setLevel] = useState(1);
+  const [combo, setCombo] = useState(0);
+  const [shaking, setShaking] = useState(false);
   const [bestScore, setBestScore] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.TETRIS_BEST);
-    return saved ? parseInt(saved, 10) : 0;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.TETRIS_BEST);
+      return saved ? parseInt(saved, 10) : 0;
+    } catch {
+      return 0;
+    }
   });
-  const [muted, setMuted] = useState(() => audioService.isMuted());
-  const [showConfetti] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
-  const [, setRotation] = useState(0);
 
   const dropIntervalRef = useRef<number | null>(null);
   const boardRef = useRef<Board>(createEmptyBoard());
   const pieceRef = useRef<Tetromino | null>(null);
+  const bagRef = useRef<TetrominoType[]>([]);
+  const nextQueueRef = useRef<Tetromino[]>([]);
+  const holdPieceRef = useRef<TetrominoType | null>(null);
+  const canHoldRef = useRef(true);
   const scoreRef = useRef(0);
   const linesRef = useRef(0);
   const levelRef = useRef(1);
+  const comboRef = useRef(0);
+  const bestScoreRef = useRef(bestScore);
   const gameStateRef = useRef<GameState>('idle');
-  const nextPieceRef = useRef<Tetromino | null>(null);
-  const holdPieceRef = useRef<Tetromino | null>(null);
-  const canHoldRef = useRef(true);
-  const rotationRef = useRef(0);
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  useEffect(() => {
+    bestScoreRef.current = bestScore;
+  }, [bestScore]);
 
   const triggerHaptic = useCallback((ms: number) => {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -74,10 +87,25 @@ export default function TetrisPage() {
     }
   }, []);
 
-  const toggleMute = useCallback(() => {
-    const nextVal = audioService.toggleMute();
-    setMuted(nextVal);
+  const triggerShake = useCallback(() => {
+    setShaking(true);
+    window.setTimeout(() => setShaking(false), 220);
   }, []);
+
+  const drawFromBag = useCallback((): Tetromino => {
+    if (bagRef.current.length === 0) {
+      bagRef.current = createBag();
+    }
+    const type = bagRef.current.pop()!;
+    return createTetromino(type);
+  }, []);
+
+  const fillQueue = useCallback(() => {
+    while (nextQueueRef.current.length < 3) {
+      nextQueueRef.current.push(drawFromBag());
+    }
+    setNextQueue([...nextQueueRef.current]);
+  }, [drawFromBag]);
 
   const clearDropInterval = useCallback(() => {
     if (dropIntervalRef.current !== null) {
@@ -86,28 +114,44 @@ export default function TetrisPage() {
     }
   }, []);
 
-  const spawnPiece = useCallback((): Tetromino => {
-    const next = nextPieceRef.current || getRandomTetromino();
-    const newNext = getRandomTetromino();
-    nextPieceRef.current = newNext;
-    setNextPiece(newNext);
+  const updateScore = useCallback((points: number) => {
+    scoreRef.current += points;
+    setScore(scoreRef.current);
+    if (scoreRef.current > bestScoreRef.current) {
+      bestScoreRef.current = scoreRef.current;
+      setBestScore(scoreRef.current);
+      try {
+        localStorage.setItem(STORAGE_KEYS.TETRIS_BEST, String(scoreRef.current));
+      } catch {
+        // ignore storage error
+      }
+      recordScore('tetris', scoreRef.current);
+    }
+  }, []);
+
+  const spawnNextPiece = useCallback((): Tetromino => {
+    fillQueue();
+    const next = nextQueueRef.current.shift()!;
+    fillQueue();
     pieceRef.current = next;
     setCurrentPiece(next);
-    rotationRef.current = 0;
-    setRotation(0);
     canHoldRef.current = true;
     setCanHold(true);
     return next;
-  }, []);
+  }, [fillQueue]);
 
   const lockPiece = useCallback(() => {
     const piece = pieceRef.current;
     if (!piece) return;
+
     const color = PIECE_COLORS[piece.type];
     const newBoard = placePiece(boardRef.current, piece.shape, piece.position, color);
     const { board: clearedBoard, linesCleared: cleared } = clearLines(newBoard);
 
     if (cleared > 0) {
+      comboRef.current += 1;
+      setCombo(comboRef.current);
+
       const newLines = linesRef.current + cleared;
       linesRef.current = newLines;
       setLinesCleared(newLines);
@@ -116,109 +160,95 @@ export default function TetrisPage() {
       levelRef.current = newLevel;
       setLevel(newLevel);
 
-      const lineScore = LINE_SCORES[Math.min(cleared, 4)] * levelRef.current;
-      scoreRef.current += lineScore;
-      setScore(scoreRef.current);
+      const baseScore = LINE_SCORES[Math.min(cleared, 4)] * levelRef.current;
+      const comboBonus = comboRef.current > 1 ? 50 * (comboRef.current - 1) * levelRef.current : 0;
+      updateScore(baseScore + comboBonus);
 
-      if (scoreRef.current > bestScore) {
-        setBestScore(scoreRef.current);
-        localStorage.setItem(STORAGE_KEYS.TETRIS_BEST, String(scoreRef.current));
-      }
-
+      audioService.playLineClear(cleared);
       if (cleared === 4) {
-        audioService.playSuccess();
-      } else {
-        audioService.playMove();
+        setShowConfetti(true);
+        triggerShake();
+        window.setTimeout(() => setShowConfetti(false), 1800);
       }
     } else {
-      audioService.playClick();
+      comboRef.current = 0;
+      setCombo(0);
+      audioService.playDrop();
     }
 
     boardRef.current = clearedBoard;
     setBoard(clearedBoard);
 
-    const next = getRandomTetromino();
-    if (checkGameOver(clearedBoard, next.shape, next.position)) {
+    // Check game over against the actual upcoming piece from the queue
+    fillQueue();
+    const upcoming = nextQueueRef.current[0];
+    if (checkGameOver(clearedBoard, upcoming.shape, upcoming.position)) {
       setGameState('over');
       gameStateRef.current = 'over';
       clearDropInterval();
+      recordScore('tetris', scoreRef.current);
       recordGame('tetris', false);
       audioService.playExplosion();
+      triggerShake();
       return;
     }
 
-    spawnPiece();
-  }, [bestScore, clearDropInterval, spawnPiece]);
+    spawnNextPiece();
+  }, [clearDropInterval, fillQueue, spawnNextPiece, triggerShake, updateScore]);
 
   const movePiece = useCallback((dx: number, dy: number): boolean => {
     const piece = pieceRef.current;
     if (!piece) return false;
     const newPos = { x: piece.position.x + dx, y: piece.position.y + dy };
     if (isValidPosition(boardRef.current, piece.shape, newPos)) {
-      pieceRef.current = { ...piece, position: newPos };
-      setCurrentPiece({ ...piece, position: newPos });
+      const updated = { ...piece, position: newPos };
+      pieceRef.current = updated;
+      setCurrentPiece(updated);
       if (dy === 0) audioService.playClick();
       return true;
     }
     return false;
   }, []);
 
-  const rotateCW = useCallback(() => {
+  const rotate = useCallback((dir: 1 | -1) => {
     const piece = pieceRef.current;
     if (!piece || piece.type === 'O') return;
-    const rotated = rotatePiece(piece.shape, 1);
-    // Wall kick offsets to try
-    const kicks = [0, -1, 1, -2, 2];
+    const rotated = rotatePiece(piece.shape, dir);
+    const kicks = getKickOffsets(piece.type);
     for (const kick of kicks) {
-      const newPos = { x: piece.position.x + kick, y: piece.position.y };
+      const newPos = { x: piece.position.x + kick.x, y: piece.position.y + kick.y };
       if (isValidPosition(boardRef.current, rotated, newPos)) {
-        pieceRef.current = { shape: rotated, position: newPos, type: piece.type };
-        setCurrentPiece({ shape: rotated, position: newPos, type: piece.type });
-        rotationRef.current = (rotationRef.current + 1) % 4;
-        setRotation(rotationRef.current);
-        audioService.playClick();
+        const updated = { shape: rotated, position: newPos, type: piece.type };
+        pieceRef.current = updated;
+        setCurrentPiece(updated);
+        audioService.playRotate();
         return;
       }
     }
   }, []);
 
-  const rotateCCW = useCallback(() => {
-    const piece = pieceRef.current;
-    if (!piece || piece.type === 'O') return;
-    const rotated = rotatePiece(piece.shape, -1);
-    const kicks = [0, 1, -1, 2, -2];
-    for (const kick of kicks) {
-      const newPos = { x: piece.position.x + kick, y: piece.position.y };
-      if (isValidPosition(boardRef.current, rotated, newPos)) {
-        pieceRef.current = { shape: rotated, position: newPos, type: piece.type };
-        setCurrentPiece({ shape: rotated, position: newPos, type: piece.type });
-        rotationRef.current = (rotationRef.current + 3) % 4;
-        setRotation(rotationRef.current);
-        audioService.playClick();
-        return;
-      }
-    }
-  }, []);
+  const rotateCW = useCallback(() => rotate(1), [rotate]);
+  const rotateCCW = useCallback(() => rotate(-1), [rotate]);
 
   const hardDrop = useCallback(() => {
     const piece = pieceRef.current;
     if (!piece) return;
     const ghost = getGhostPosition(boardRef.current, piece.shape, piece.position);
     const dropDistance = ghost.y - piece.position.y;
-    scoreRef.current += dropDistance * 2;
-    setScore(scoreRef.current);
-    pieceRef.current = { ...piece, position: ghost };
-    setCurrentPiece({ ...piece, position: ghost });
+    updateScore(dropDistance * 2);
+    const dropped = { ...piece, position: ghost };
+    pieceRef.current = dropped;
+    setCurrentPiece(dropped);
     triggerHaptic(15);
+    triggerShake();
     lockPiece();
-  }, [lockPiece, triggerHaptic]);
+  }, [lockPiece, triggerHaptic, triggerShake, updateScore]);
 
   const softDrop = useCallback(() => {
     if (movePiece(0, 1)) {
-      scoreRef.current += 1;
-      setScore(scoreRef.current);
+      updateScore(1);
     }
-  }, [movePiece]);
+  }, [movePiece, updateScore]);
 
   const holdCurrentPiece = useCallback(() => {
     if (!canHoldRef.current) return;
@@ -228,36 +258,19 @@ export default function TetrisPage() {
     canHoldRef.current = false;
     setCanHold(false);
 
-    if (holdPieceRef.current) {
-      const held = holdPieceRef.current;
-      holdPieceRef.current = {
-        type: piece.type,
-        shape: getRandomTetromino().shape,
-        position: { x: 0, y: 0 },
-      };
-      // Actually store original shapes
-      const newHold = { type: piece.type, shape: piece.shape, position: { x: 0, y: 0 } };
-      holdPieceRef.current = newHold;
-      setHoldPiece(newHold);
+    const prevHeldType = holdPieceRef.current;
+    holdPieceRef.current = piece.type;
+    setHoldPiece(createTetromino(piece.type));
 
-      const fresh = {
-        type: held.type,
-        shape: held.shape,
-        position: { x: Math.floor((BOARD_WIDTH - held.shape[0].length) / 2), y: 0 },
-      };
+    if (prevHeldType) {
+      const fresh = createTetromino(prevHeldType);
       pieceRef.current = fresh;
       setCurrentPiece(fresh);
-      rotationRef.current = 0;
-      setRotation(0);
     } else {
-      const newHold = { type: piece.type, shape: piece.shape, position: { x: 0, y: 0 } };
-      holdPieceRef.current = newHold;
-      setHoldPiece(newHold);
-
-      spawnPiece();
+      spawnNextPiece();
     }
-    audioService.playClick();
-  }, [spawnPiece]);
+    audioService.playMove();
+  }, [spawnNextPiece]);
 
   const startDropInterval = useCallback(() => {
     clearDropInterval();
@@ -266,13 +279,15 @@ export default function TetrisPage() {
       if (gameStateRef.current !== 'playing') return;
       const piece = pieceRef.current;
       if (!piece) return;
-      const moved = isValidPosition(boardRef.current, piece.shape, {
-        x: piece.position.x,
-        y: piece.position.y + 1,
-      });
-      if (moved) {
-        pieceRef.current = { ...piece, position: { x: piece.position.x, y: piece.position.y + 1 } };
-        setCurrentPiece(pieceRef.current);
+      if (
+        isValidPosition(boardRef.current, piece.shape, {
+          x: piece.position.x,
+          y: piece.position.y + 1,
+        })
+      ) {
+        const next = { ...piece, position: { x: piece.position.x, y: piece.position.y + 1 } };
+        pieceRef.current = next;
+        setCurrentPiece(next);
       } else {
         lockPiece();
       }
@@ -287,32 +302,34 @@ export default function TetrisPage() {
     scoreRef.current = 0;
     linesRef.current = 0;
     levelRef.current = 1;
+    comboRef.current = 0;
     setScore(0);
     setLinesCleared(0);
     setLevel(1);
-    setHoldPiece(null);
+    setCombo(0);
+    setShowConfetti(false);
+
+    bagRef.current = createBag();
+    nextQueueRef.current = [];
     holdPieceRef.current = null;
+    setHoldPiece(null);
     canHoldRef.current = true;
     setCanHold(true);
 
-    const first = getRandomTetromino();
-    const next = getRandomTetromino();
+    fillQueue();
+    const first = nextQueueRef.current.shift()!;
+    fillQueue();
     pieceRef.current = first;
     setCurrentPiece(first);
-    nextPieceRef.current = next;
-    setNextPiece(next);
-    rotationRef.current = 0;
-    setRotation(0);
 
     setGameState('playing');
     gameStateRef.current = 'playing';
 
-    setTimeout(() => {
+    window.setTimeout(() => {
       startDropInterval();
-    }, 100);
-  }, [clearDropInterval, startDropInterval]);
+    }, 80);
+  }, [clearDropInterval, fillQueue, startDropInterval]);
 
-  // Keyboard controls
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (gameStateRef.current !== 'playing' && gameStateRef.current !== 'paused') return;
@@ -382,7 +399,6 @@ export default function TetrisPage() {
     startDropInterval,
   ]);
 
-  // Touch controls
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     if (gameStateRef.current !== 'playing') return;
     const touch = e.touches[0];
@@ -401,58 +417,46 @@ export default function TetrisPage() {
 
       touchStartRef.current = null;
 
-      // Tap to rotate
       if (absDx < 15 && absDy < 15 && elapsed < 300) {
         rotateCW();
         triggerHaptic(5);
         return;
       }
-
-      // Swipe down = hard drop
       if (dy > 60 && absDy > absDx) {
         hardDrop();
         return;
       }
-
-      // Swipe left/right
       if (absDx > absDy && absDx > 30) {
         movePiece(dx > 0 ? 1 : -1, 0);
-      }
-      // Swipe up = soft drop repeat
-      else if (absDy > absDx && absDy > 30 && dy < 0) {
+      } else if (absDy > absDx && absDy > 30 && dy < 0) {
         softDrop();
       }
     },
     [movePiece, softDrop, rotateCW, hardDrop, triggerHaptic]
   );
 
-  // Restart drop interval when level changes
   useEffect(() => {
     if (gameState === 'playing') {
       startDropInterval();
     }
   }, [level, gameState, startDropInterval]);
 
-  // Pause/resume
   useEffect(() => {
     if (gameState === 'paused') {
       clearDropInterval();
     }
   }, [gameState, clearDropInterval]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => clearDropInterval();
   }, [clearDropInterval]);
 
-  // Build merged display board
   const displayBoard = (() => {
     const merged = board.map((row) => [...row]);
 
-    // Ghost piece
     if (currentPiece && gameState === 'playing') {
       const ghost = getGhostPosition(board, currentPiece.shape, currentPiece.position);
-      const ghostColor = PIECE_COLORS[currentPiece.type] + '40';
+      const ghostColor = PIECE_COLORS[currentPiece.type] + '38';
       for (let r = 0; r < currentPiece.shape.length; r++) {
         for (let c = 0; c < currentPiece.shape[r].length; c++) {
           if (currentPiece.shape[r][c]) {
@@ -466,7 +470,6 @@ export default function TetrisPage() {
       }
     }
 
-    // Current piece
     if (currentPiece && (gameState === 'playing' || gameState === 'paused')) {
       const color = PIECE_COLORS[currentPiece.type];
       for (let r = 0; r < currentPiece.shape.length; r++) {
@@ -485,7 +488,7 @@ export default function TetrisPage() {
     return merged;
   })();
 
-  const renderPreview = (piece: Tetromino | null, size: number = 4) => {
+  const renderPreview = (piece: Tetromino | null, size = 4) => {
     if (!piece) return <div className="tetris-preview-empty" />;
     const previewBoard: (string | null)[][] = Array.from({ length: size }, () =>
       Array.from({ length: size }, () => null)
@@ -512,7 +515,7 @@ export default function TetrisPage() {
           <div
             key={i}
             className={`tetris-preview-cell ${cell ? 'filled' : ''}`}
-            style={cell ? { backgroundColor: cell, boxShadow: `0 0 6px ${cell}80` } : undefined}
+            style={cell ? { backgroundColor: cell, boxShadow: `0 0 6px ${cell}88` } : undefined}
           />
         ))}
       </div>
@@ -520,28 +523,20 @@ export default function TetrisPage() {
   };
 
   return (
-    <GameLayout title="Tetris" color="#8b5cf6" icon={<Icon name="tetris" />}>
+    <GameLayout title="Tetris" color="#b388ff" icon={<Icon name="tetris" />}>
       <Confetti active={showConfetti} />
 
       <div className="tetris-toolbar">
         <div className="toolbar-group">
-          <button
-            onClick={toggleMute}
-            className="btn-icon"
-            aria-label={muted ? 'Unmute game' : 'Mute game'}
-            title={muted ? 'Unmute' : 'Mute'}
-          >
-            <Icon name={muted ? 'volumeX' : 'volume'} size={18} />
-          </button>
           <button
             onClick={() => setStatsOpen(true)}
             className="btn-icon"
             aria-label="View statistics"
             title="Statistics"
           >
-            <span style={{ fontSize: '16px' }}>📊</span>
+            <Icon name="chart" size={18} />
           </button>
-          {gameState === 'playing' || gameState === 'paused' ? (
+          {(gameState === 'playing' || gameState === 'paused') && (
             <button
               onClick={() => {
                 if (gameState === 'playing') {
@@ -558,7 +553,7 @@ export default function TetrisPage() {
             >
               {gameState === 'paused' ? 'Resume' : 'Pause'}
             </button>
-          ) : null}
+          )}
           <button onClick={startNewGame} className="btn-primary">
             {gameState === 'idle' ? 'Start Game' : 'New Game'}
           </button>
@@ -567,24 +562,34 @@ export default function TetrisPage() {
 
       {gameState === 'idle' && (
         <div className="tetris-idle-screen">
-          <div className="tetris-idle-icon">🎮</div>
-          <h2>Ready to Play?</h2>
-          <p>Stack blocks, clear lines, and beat your high score!</p>
+          <div className="tetris-idle-icon">🕹️</div>
+          <h2>PRESS START</h2>
+          <p>7-bag randomizer • SRS kicks • Hold & 3-piece preview</p>
           <button onClick={startNewGame} className="btn-primary tetris-start-btn">
             Start Game
           </button>
-          {bestScore > 0 && <p className="tetris-idle-best">Best Score: {bestScore}</p>}
+          {bestScore > 0 && (
+            <p className="tetris-idle-best">HI-SCORE: {bestScore.toLocaleString()}</p>
+          )}
         </div>
       )}
 
       {(gameState === 'playing' || gameState === 'paused' || gameState === 'over') && (
-        <div className="tetris-container">
+        <div className={`tetris-container ${shaking ? 'arcade-shake' : ''}`}>
           <div className="tetris-side-panel tetris-left-panel">
             <div className="tetris-score-box">
               <div className="tetris-score-label">HOLD</div>
               {renderPreview(holdPiece, 4)}
               {!canHold && <div className="tetris-hold-locked">Locked</div>}
             </div>
+            {combo > 1 && (
+              <div className="tetris-score-box" style={{ borderColor: '#38ff9c' }}>
+                <div className="tetris-score-label">COMBO</div>
+                <div className="tetris-score-value" style={{ color: '#38ff9c' }}>
+                  ×{combo}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="tetris-board-wrapper">
@@ -600,7 +605,17 @@ export default function TetrisPage() {
                     className={`tetris-cell ${cell ? 'filled' : ''} ${
                       cell && cell.length > 7 ? 'ghost' : ''
                     }`}
-                    style={cell ? { backgroundColor: cell } : undefined}
+                    style={
+                      cell
+                        ? {
+                            backgroundColor: cell,
+                            boxShadow:
+                              cell.length <= 7
+                                ? `inset 0 0 0 1px rgba(255,255,255,0.28)`
+                                : undefined,
+                          }
+                        : undefined
+                    }
                   />
                 ))
               )}
@@ -615,11 +630,23 @@ export default function TetrisPage() {
           <div className="tetris-side-panel tetris-right-panel">
             <div className="tetris-score-box">
               <div className="tetris-score-label">NEXT</div>
-              {renderPreview(nextPiece, 4)}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {nextQueue.slice(0, 3).map((p, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      opacity: idx === 0 ? 1 : 0.72,
+                      transform: idx === 0 ? 'none' : 'scale(0.86)',
+                    }}
+                  >
+                    {renderPreview(p, 4)}
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="tetris-score-box">
               <div className="tetris-score-label">SCORE</div>
-              <div className="tetris-score-value">{score}</div>
+              <div className="tetris-score-value">{score.toLocaleString()}</div>
             </div>
             <div className="tetris-score-box">
               <div className="tetris-score-label">LEVEL</div>
@@ -631,7 +658,7 @@ export default function TetrisPage() {
             </div>
             <div className="tetris-score-box">
               <div className="tetris-score-label">BEST</div>
-              <div className="tetris-score-value">{bestScore}</div>
+              <div className="tetris-score-value">{bestScore.toLocaleString()}</div>
             </div>
           </div>
         </div>
@@ -639,7 +666,7 @@ export default function TetrisPage() {
 
       {gameState === 'over' && (
         <div className="game-message lost">
-          Game Over!
+          GAME OVER
           <div
             style={{
               marginTop: 8,
@@ -757,22 +784,7 @@ export default function TetrisPage() {
         </DevSection>
         <DevSection title="Actions">
           <div className="dev-actions">
-            <button
-              onClick={() => {
-                if (gameState === 'playing' || gameState === 'paused') {
-                  setScore((s) => {
-                    const newScore = s + 1000;
-                    scoreRef.current = newScore;
-                    if (newScore > bestScore) {
-                      setBestScore(newScore);
-                      localStorage.setItem(STORAGE_KEYS.TETRIS_BEST, String(newScore));
-                    }
-                    return newScore;
-                  });
-                }
-              }}
-              className="btn-secondary"
-            >
+            <button onClick={() => updateScore(1000)} className="btn-secondary">
               Add 1000 Points
             </button>
             <button onClick={startNewGame} className="btn-secondary">

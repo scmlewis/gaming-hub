@@ -8,10 +8,19 @@ type Props = {
   stats: GameStats;
 };
 
+function formatDuration(seconds?: number): string {
+  if (!seconds || seconds <= 0) return '—';
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 export default function StatsModal({ open, onClose, gameName, stats }: Props) {
   if (!open) return null;
 
   const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+  const dist = stats.wordleDistribution;
+  const maxDist = dist ? Math.max(...dist, 1) : 1;
 
   return (
     <div
@@ -23,24 +32,48 @@ export default function StatsModal({ open, onClose, gameName, stats }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
-        <h2>{gameName} Statistics</h2>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '16px',
-            marginTop: '16px',
-          }}
-        >
-          <StatBox label="Played" value={stats.played} />
-          <StatBox label="Win Rate" value={`${winRate}%`} />
-          <StatBox label="Current Streak" value={stats.currentStreak} />
-          <StatBox label="Max Streak" value={stats.maxStreak} />
+      <div className="modal crt-modal" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="crt-modal-header">
+          <h2>{`${gameName} // STATS`}</h2>
         </div>
+
+        <div className="stats-grid">
+          <StatBox label="PLAYED" value={stats.played} />
+          <StatBox label="WIN RATE" value={`${winRate}%`} />
+          <StatBox label="STREAK" value={stats.currentStreak} />
+          <StatBox label="BEST STRK" value={stats.maxStreak} />
+          {typeof stats.bestScore === 'number' && stats.bestScore > 0 && (
+            <StatBox label="HI-SCORE" value={stats.bestScore.toLocaleString()} />
+          )}
+          {typeof stats.bestTime === 'number' && stats.bestTime > 0 && (
+            <StatBox label="BEST TIME" value={formatDuration(stats.bestTime)} />
+          )}
+        </div>
+
+        {dist && (
+          <div className="wordle-dist">
+            <h4 className="crt-section-label">GUESS DISTRIBUTION</h4>
+            <div className="wordle-dist-bars">
+              {dist.map((count, i) => (
+                <div key={i} className="wordle-dist-row">
+                  <span className="wordle-dist-num">{i + 1}</span>
+                  <div className="wordle-dist-track">
+                    <div
+                      className="wordle-dist-fill"
+                      style={{ width: `${Math.max(count > 0 ? 12 : 4, (count / maxDist) * 100)}%` }}
+                    >
+                      <span>{count}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
-          <button onClick={onClose} className="btn-secondary">
-            Close
+          <button onClick={onClose} className="btn-primary">
+            CLOSE
           </button>
         </div>
       </div>
@@ -50,29 +83,9 @@ export default function StatsModal({ open, onClose, gameName, stats }: Props) {
 
 function StatBox({ label, value }: { label: string; value: string | number }) {
   return (
-    <div
-      style={{
-        background: 'var(--glass-bg)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 'var(--radius-md)',
-        padding: '16px',
-        textAlign: 'center',
-      }}
-    >
-      <div
-        style={{
-          fontSize: '24px',
-          fontWeight: 800,
-          fontFamily: 'var(--font-display)',
-          color: 'var(--accent-light)',
-          marginBottom: '4px',
-        }}
-      >
-        {value}
-      </div>
-      <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', fontWeight: 600 }}>
-        {label}
-      </div>
+    <div className="stat-box-card">
+      <div className="stat-box-val">{value}</div>
+      <div className="stat-box-lbl">{label}</div>
     </div>
   );
 }

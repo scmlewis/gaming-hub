@@ -1,12 +1,13 @@
 import React from 'react';
 
-type IconName =
+export type IconName =
   | 'brand'
   | 'sudoku'
   | 'minesweeper'
   | 'game2048'
   | 'wordle'
   | 'nonogram'
+  | 'snake'
   | 'sun'
   | 'moon'
   | 'contrast'
@@ -14,7 +15,11 @@ type IconName =
   | 'volume'
   | 'volumeX'
   | 'tetris'
-  | 'github';
+  | 'github'
+  | 'trophy'
+  | 'chart'
+  | 'help'
+  | 'crt';
 
 type Props = {
   name: IconName;
@@ -31,8 +36,8 @@ export default function Icon({ name, size = 28, className }: Props) {
     stroke: 'currentColor',
     fill: 'none',
     strokeWidth: 2,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
+    strokeLinecap: 'square' as const,
+    strokeLinejoin: 'miter' as const,
     'aria-hidden': true,
     focusable: false,
   };
@@ -41,55 +46,77 @@ export default function Icon({ name, size = 28, className }: Props) {
     case 'brand':
       return (
         <svg {...common}>
-          <path d="M7 8h10a4 4 0 0 1 4 4v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-2a4 4 0 0 1 4-4z" />
-          <path d="M8 12h2M7 14h2M14 12h0M17 12h0" />
-          <path d="M9 9l-2-2M15 9l2-2" />
+          <rect x="3" y="4" width="18" height="14" rx="1" />
+          <path d="M7 20h10M10 18v2M14 18v2" />
+          <path d="M7 11h4M9 9v4" />
+          <rect x="14.5" y="9" width="2" height="2" fill="currentColor" stroke="none" />
+          <rect x="16.5" y="11" width="2" height="2" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'sudoku':
       return (
         <svg {...common}>
-          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <rect x="3" y="3" width="18" height="18" />
           <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+          <rect x="5" y="5" width="2" height="2" fill="currentColor" stroke="none" />
+          <rect x="11" y="11" width="2" height="2" fill="currentColor" stroke="none" />
+          <rect x="17" y="17" width="2" height="2" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'minesweeper':
       return (
         <svg {...common}>
-          <circle cx="12" cy="12" r="6" />
+          <rect x="7" y="7" width="10" height="10" />
           <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 5l-2 2M5 19l2-2M17 19l-2-2" />
+          <rect x="9.5" y="9.5" width="2" height="2" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'game2048':
       return (
         <svg {...common}>
-          <rect x="4" y="4" width="16" height="16" rx="3" />
-          <path d="M8 8h8M8 12h8M8 16h8" />
+          <rect x="3" y="3" width="8" height="8" />
+          <rect x="13" y="3" width="8" height="8" fill="currentColor" fillOpacity="0.35" />
+          <rect x="3" y="13" width="8" height="8" fill="currentColor" fillOpacity="0.2" />
+          <rect x="13" y="13" width="8" height="8" />
         </svg>
       );
     case 'wordle':
       return (
         <svg {...common}>
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M7 9l2 6 2-6 2 6 2-6" />
+          <rect x="3" y="5" width="5" height="6" fill="currentColor" fillOpacity="0.3" />
+          <rect x="9.5" y="5" width="5" height="6" />
+          <rect x="16" y="5" width="5" height="6" fill="currentColor" fillOpacity="0.65" />
+          <rect x="3" y="13" width="5" height="6" />
+          <rect x="9.5" y="13" width="5" height="6" fill="currentColor" fillOpacity="0.85" />
+          <rect x="16" y="13" width="5" height="6" />
         </svg>
       );
     case 'nonogram':
       return (
         <svg {...common}>
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <rect x="3" y="3" width="5" height="5" fill="currentColor" stroke="none" />
-          <rect x="13" y="3" width="5" height="5" fill="currentColor" stroke="none" />
-          <rect x="8" y="8" width="5" height="5" fill="currentColor" stroke="none" />
-          <rect x="3" y="13" width="5" height="5" fill="currentColor" stroke="none" />
-          <rect x="13" y="13" width="5" height="5" fill="currentColor" stroke="none" />
+          <rect x="3" y="3" width="18" height="18" />
+          <rect x="3" y="3" width="6" height="6" fill="currentColor" stroke="none" />
+          <rect x="15" y="3" width="6" height="6" fill="currentColor" stroke="none" />
+          <rect x="9" y="9" width="6" height="6" fill="currentColor" stroke="none" />
+          <rect x="3" y="15" width="6" height="6" fill="currentColor" stroke="none" />
+          <rect x="15" y="15" width="6" height="6" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'snake':
       return (
         <svg {...common}>
-          <path d="M4 12c0-4 4-8 8-8s8 4 8 0-4-8-8-8" />
-          <circle cx="8" cy="4" r="1.5" fill="currentColor" />
+          <path d="M4 18h10v-6H8V6h10" strokeWidth={2.5} />
+          <rect x="17" y="4.5" width="3" height="3" fill="currentColor" stroke="none" />
+          <rect x="4" y="10" width="2.5" height="2.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'tetris':
+      return (
+        <svg {...common}>
+          <rect x="3" y="15" width="6" height="6" fill="currentColor" fillOpacity="0.35" />
+          <rect x="9" y="15" width="6" height="6" fill="currentColor" fillOpacity="0.6" />
+          <rect x="15" y="15" width="6" height="6" fill="currentColor" fillOpacity="0.35" />
+          <rect x="9" y="9" width="6" height="6" fill="currentColor" fillOpacity="0.85" />
         </svg>
       );
     case 'sun':
@@ -123,24 +150,48 @@ export default function Icon({ name, size = 28, className }: Props) {
       return (
         <svg {...common}>
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12" />
         </svg>
       );
     case 'volumeX':
       return (
         <svg {...common}>
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-          <line x1="23" y1="9" x2="17" y2="15" />
-          <line x1="17" y1="9" x2="23" y2="15" />
+          <line x1="22" y1="9" x2="16" y2="15" />
+          <line x1="16" y1="9" x2="22" y2="15" />
         </svg>
       );
-    case 'tetris':
+    case 'trophy':
       return (
         <svg {...common}>
-          <rect x="3" y="3" width="6" height="6" rx="1" />
-          <rect x="3" y="15" width="6" height="6" rx="1" />
-          <rect x="15" y="3" width="6" height="6" rx="1" />
-          <rect x="9" y="9" width="6" height="6" rx="1" />
+          <path d="M6 4h12v5a6 6 0 0 1-12 0V4z" />
+          <path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3" />
+          <path d="M12 15v4M8 20h8" />
+        </svg>
+      );
+    case 'chart':
+      return (
+        <svg {...common}>
+          <path d="M4 20h16" />
+          <rect x="6" y="12" width="3" height="8" fill="currentColor" fillOpacity="0.4" />
+          <rect x="10.5" y="6" width="3" height="14" fill="currentColor" fillOpacity="0.7" />
+          <rect x="15" y="9" width="3" height="11" fill="currentColor" fillOpacity="0.4" />
+        </svg>
+      );
+    case 'help':
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="18" height="18" />
+          <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 4" />
+          <rect x="11" y="16" width="2" height="2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'crt':
+      return (
+        <svg {...common}>
+          <rect x="2" y="4" width="20" height="14" />
+          <path d="M8 21h8M12 18v3" />
+          <path d="M5 8h14M5 11h14M5 14h14" opacity="0.55" />
         </svg>
       );
     case 'github':

@@ -70,6 +70,7 @@ export default function Game2048Page() {
     setHint,
     setSettingsOpen,
     setStatsOpen,
+    scorePopups,
     toggleMute,
     startNewGame,
     handleUndo,
@@ -87,9 +88,14 @@ export default function Game2048Page() {
 
       <div className="game-2048-header">
         <div className="game-2048-scores">
-          <div className="game-2048-score-box">
+          <div className="game-2048-score-box" style={{ position: 'relative' }}>
             <div className="game-2048-score-label">SCORE</div>
             <div className="game-2048-score-value">{score}</div>
+            {scorePopups.map((p) => (
+              <span key={p.id} className="score-popup-2048">
+                +{p.value}
+              </span>
+            ))}
           </div>
           <div className="game-2048-score-box">
             <div className="game-2048-score-label">BEST</div>

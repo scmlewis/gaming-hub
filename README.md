@@ -1,49 +1,26 @@
-# Gaming Hub
+# Gaming Hub // Retro CRT Arcade
 
-A collection of classic puzzle and logic games built with React + TypeScript + Vite. Features modern UI, mobile-responsive design, and smooth gameplay.
+A collection of **7 classic arcade and puzzle cabinets** built with React, TypeScript, and Vite — styled as a crisp phosphor **retro CRT arcade** with toggleable scanlines, Web Audio chiptune sound effects, local stats, and achievements.
 
 🎮 **Live Demo:** [https://gaming-hub-mu.vercel.app](https://gaming-hub-mu.vercel.app)
 
-## Games
+## Arcade Cabinets
 
-### 🔢 Sudoku
-Complete grids with unique numbers following classic Sudoku rules. Features include:
-- Multiple grid sizes (**6×6** or **9×9**)
-- Multiple difficulty levels (Easy, Medium, Hard)
-- **Seed Sharing** — Share specific puzzles via URL (accessible in Settings)
-- Pencil/Notes mode for candidate numbers
-- Hint system with optional auto-notes
-- Undo/Redo functionality
-- Real-time validation with conflict highlighting
-- Timer with pause/resume
-- Save/Load game state
+- **Tetris** — 7-bag randomizer, SRS wall kicks, hold piece, 3-piece NEXT preview, ghost piece, combo bonuses, line-clear SFX, and screen shake.
+- **Snake** — Smooth HTML5 Canvas CRT renderer, input direction buffering, optional wrap-around walls, glowing food, and golden bonus fruit (+3 pts).
+- **Wordle** — English, French (Français), and Spanish (Español) dictionaries, language-specific keyboards, daily mode, guess distribution histogram, and retro SFX.
+- **Sudoku** — 6×6 & 9×9 grids, difficulty levels, pencil notes, hints, undo/redo, conflict highlighting, save/load, and shareable seed URLs.
+- **Minesweeper** — Beginner, Intermediate, Expert, and custom boards (up to 50×50), first-click safety, chord clicking, flag mode, and long-press mobile controls.
+- **2048** — 5 phosphor/accent themes, undo history (up to 100 moves), AI move hints, smooth animations, and keep-playing mode.
+- **Nonogram** — 5×5, 10×10, and 15×15 grids, curated named pixel-art puzzles, clue auto-strikethrough, hints, fill/mark modes, and best-time tracking.
 
-### 💣 Minesweeper
-Classic mine-sweeping game with advanced features:
-- Three preset difficulty levels (Beginner, Intermediate, Expert)
-- **Custom Board Size** — Create boards up to 50×50 with custom mine counts
-- **Chord Clicking** — Middle-click to reveal adjacent cells when numbers are satisfied
-- Flag mode for marking suspected mines
-- Timer and mine counter
-- First-click safety zone
+## Hub Features
 
-### 🎲 2048
-Slide numbered tiles to combine them and reach 2048:
-- **5 Accent Colors** — Classic, Ocean, Neon, Sunset, Forest themes (in Settings)
-- **Undo Moves** — Step back through your move history (up to 100 moves)
-- **AI Hint System** — Get strategic move suggestions with explanations
-- Smooth animations with tile tracking
-- Score tracking with best score
-- Keep playing mode after winning
-- Mobile-optimized swiping (no screen scrolling)
-
-### 🔤 Wordle
-Guess the 5-letter word in 6 attempts:
-- **Multi-Language Support** — Play in English, French (Français), or Spanish (Español)
-- Language-specific keyboard layouts (QWERTY, AZERTY)
-- Color-coded feedback (correct, present, absent)
-- Keyboard highlighting
-- Daily challenge mode
+- **Retro CRT Presentation** — Fine scanlines & phosphor vignette with a global `CRT ON/OFF` toggle.
+- **Chiptune Web Audio Engine** — Synthesized per-game sound effects with mute toggle and volume control (no external audio assets).
+- **Lobby Telemetry & Filters** — Total rounds, wins, best streak, Continue Playing shortcut, and category filters (`ALL`, `REFLEX`, `PUZZLE`, `WORD`).
+- **Trophy Cabinet** — 10 unlockable arcade achievements tracked in `localStorage`.
+- **Full Backup Export/Import** — Export and restore all stats, high scores, and preferences as JSON.
 
 ## Setup
 
@@ -52,26 +29,14 @@ npm install
 npm run dev
 ```
 
-- `npm run dev` — start the dev server (Vite)
+- `npm run dev` — start the Vite dev server
 - `npm run build` — build for production
-- `npm run preview` — preview production build
-- `npm test` — run unit tests (Vitest)
+- `npm run test` — run unit tests (Vitest)
 - `npm run test:e2e` — run end-to-end tests (Playwright)
-
-## Features
-
-- 🎨 **Theme Switcher** — Light and Dark modes
-- 📱 **Mobile Responsive** — Optimized for all screen sizes
-- ⚡ **Fast & Modern** — Built with Vite for instant HMR
-- 💾 **Persistent State** — Game progress saved to localStorage
-- ⌨️ **Keyboard Controls** — Full keyboard support for all games
-- 🧪 **Tested** — Unit and E2E tests included
+- `npm run lint` — run ESLint
 
 ## Tech Stack
 
-- **React 18.2** — UI framework
-- **TypeScript** — Type safety
-- **Vite** — Build tool and dev server
-- **Vitest** — Unit testing
-- **Playwright** — E2E testing
-- **Vercel** — Deployment and hosting
+- **React 18** + **TypeScript** + **Vite 5**
+- **React Router 7**
+- **Vitest** + **Testing Library** + **Playwright**

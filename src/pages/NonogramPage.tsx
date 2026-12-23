@@ -7,7 +7,7 @@ import Confetti from '../components/Confetti';
 import StatsModal from '../components/StatsModal';
 import ShareButton from '../components/ShareButton';
 import { STORAGE_KEYS } from '../constants';
-import { recordGame, getStats } from '../utils/stats';
+import { recordBestTime, recordGame, getStats } from '../utils/stats';
 import { audioService } from '../utils/audio';
 import {
   CellState,
@@ -17,6 +17,7 @@ import {
   createEmptyBoard,
   checkWin,
   getHint,
+  isLineSolved,
 } from '../utils/nonogram';
 import '../styles/nonogram.css';
 
@@ -38,6 +39,7 @@ function NonogramBoard({
   hintCell,
   onCellClick,
   onToggleMark,
+  onDragApply,
 }: {
   puzzle: Puzzle;
   board: Board;
@@ -45,10 +47,36 @@ function NonogramBoard({
   hintCell: { row: number; col: number } | null;
   onCellClick: (row: number, col: number) => void;
   onToggleMark: (row: number, col: number) => void;
+  onDragApply: (row: number, col: number, action: CellState) => void;
 }) {
   const { size, rowClues, colClues } = puzzle;
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerTimerRef = useRef<number | null>(null);
   const lastTapRef = useRef<number>(0);
+  const dragActionRef = useRef<CellState | null>(null);
+
+  useEffect(() => {
+    const endDrag = () => {
+      dragActionRef.current = null;
+    };
+    window.addEventListener('mouseup', endDrag);
+    return () => window.removeEventListener('mouseup', endDrag);
+  }, []);
+
+  const rowSolved = useMemo(
+    () => rowClues.map((clue, r) => isLineSolved(board[r], clue)),
+    [board, rowClues]
+  );
+  const colSolved = useMemo(
+    () =>
+      colClues.map((clue, c) =>
+        isLineSolved(
+          board.map((row) => row[c]),
+          clue
+        )
+      ),
+    [board, colClues]
+  );
 
   const maxRowClueGroups = useMemo(() => Math.max(...rowClues.map((c) => c.length)), [rowClues]);
   const maxColClueGroups = useMemo(() => Math.max(...colClues.map((c) => c.length)), [colClues]);
@@ -71,7 +99,12 @@ function NonogramBoard({
         <div
           key={`cc-${clueRow}-${c}`}
           className={`nonogram-col-clue${sepClass}`}
-          style={{ gridColumn: maxRowClueGroups + c + 1, gridRow: clueRow + 1 }}
+          style={{
+            gridColumn: maxRowClueGroups + c + 1,
+            gridRow: clueRow + 1,
+            opacity: colSolved[c] ? 0.35 : 1,
+            textDecoration: colSolved[c] ? 'line-through' : 'none',
+          }}
         >
           {value}
         </div>
@@ -91,7 +124,12 @@ function NonogramBoard({
         <div
           key={`rc-${r}-${gc}`}
           className={`nonogram-row-clue${sepClass}`}
-          style={{ gridColumn: maxRowClueGroups - gc, gridRow: maxColClueGroups + r + 1 }}
+          style={{
+            gridColumn: maxRowClueGroups - gc,
+            gridRow: maxColClueGroups + r + 1,
+            opacity: rowSolved[r] ? 0.35 : 1,
+            textDecoration: rowSolved[r] ? 'line-through' : 'none',
+          }}
         >
           {value}
         </div>
@@ -115,26 +153,24 @@ function NonogramBoard({
         .filter(Boolean)
         .join(' ');
 
-      let pointerTimer: number | null = null;
-
       const onPointerDown = (e: React.PointerEvent) => {
         if (e.pointerType === 'touch') {
           touchStartRef.current = { x: e.clientX, y: e.clientY };
-          pointerTimer = window.setTimeout(() => {
+          if (pointerTimerRef.current) clearTimeout(pointerTimerRef.current);
+          pointerTimerRef.current = window.setTimeout(() => {
             if (gameState === 'playing') {
               onToggleMark(r, c);
               triggerHaptic(10);
             }
-            pointerTimer = null;
+            pointerTimerRef.current = null;
           }, 500);
         }
       };
 
       const onPointerUp = () => {
-        if (pointerTimer) {
-          clearTimeout(pointerTimer as number);
-          pointerTimer = null;
-          // Tap - check for double tap
+        if (pointerTimerRef.current) {
+          clearTimeout(pointerTimerRef.current);
+          pointerTimerRef.current = null;
           const now = Date.now();
           if (now - lastTapRef.current < 300) {
             onToggleMark(r, c);
@@ -147,12 +183,12 @@ function NonogramBoard({
       };
 
       const onPointerMove = (e: React.PointerEvent) => {
-        if (pointerTimer && touchStartRef.current) {
+        if (pointerTimerRef.current && touchStartRef.current) {
           const dx = e.clientX - touchStartRef.current.x;
           const dy = e.clientY - touchStartRef.current.y;
           if (Math.sqrt(dx * dx + dy * dy) > 10) {
-            clearTimeout(pointerTimer as number);
-            pointerTimer = null;
+            clearTimeout(pointerTimerRef.current);
+            pointerTimerRef.current = null;
           }
         }
       };
@@ -163,6 +199,19 @@ function NonogramBoard({
           className={classes}
           style={{ gridColumn: maxRowClueGroups + c + 1, gridRow: maxColClueGroups + r + 1 }}
           onClick={() => onCellClick(r, c)}
+          onMouseDown={(e) => {
+            if (gameState === 'won' || gameState === 'lost') return;
+            if (e.button === 0) {
+              dragActionRef.current = state === 'filled' ? 'empty' : 'filled';
+            } else if (e.button === 2) {
+              dragActionRef.current = state === 'marked' ? 'empty' : 'marked';
+            }
+          }}
+          onMouseEnter={() => {
+            if (dragActionRef.current && (gameState === 'waiting' || gameState === 'playing')) {
+              onDragApply(r, c, dragActionRef.current);
+            }
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             onToggleMark(r, c);
@@ -218,6 +267,7 @@ export default function NonogramPage() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [mode, setMode] = useState<'fill' | 'mark'>('fill');
+  const [history, setHistory] = useState<Board[]>([]);
 
   const size = parseInt(sizeOption);
 
@@ -236,6 +286,7 @@ export default function NonogramPage() {
     setHintsUsed(0);
     setHintCell(null);
     setShowConfetti(false);
+    setHistory([]);
   }, [size]);
 
   useEffect(() => {
@@ -273,6 +324,7 @@ export default function NonogramPage() {
           newBoard[row][col] = 'marked';
         }
       }
+      setHistory((h) => [...h.slice(-49), board.map((r) => [...r])]);
       setBoard(newBoard);
       setHintCell(null);
       triggerHaptic(8);
@@ -282,11 +334,12 @@ export default function NonogramPage() {
         setGameState('won');
         setTimerRunning(false);
         setShowConfetti(true);
+        recordBestTime('nonogram', time);
         recordGame('nonogram', true);
         audioService.playWin();
       }
     },
-    [board, gameState, puzzle, mode]
+    [board, gameState, puzzle, mode, time]
   );
 
   const handleToggleMark = useCallback(
@@ -305,11 +358,46 @@ export default function NonogramPage() {
       } else if (current === 'empty') {
         newBoard[row][col] = 'marked';
       }
+      setHistory((h) => [...h.slice(-49), board.map((r) => [...r])]);
       setBoard(newBoard);
       audioService.playClick();
     },
     [board, gameState]
   );
+
+  const handleDragApply = useCallback(
+    (row: number, col: number, action: CellState) => {
+      if (gameState === 'won' || gameState === 'lost' || !puzzle) return;
+      if (board[row][col] === action) return;
+      if (gameState === 'waiting') {
+        setGameState('playing');
+        setTimerRunning(true);
+      }
+      const newBoard = board.map((r) => [...r]);
+      newBoard[row][col] = action;
+      setHistory((h) => [...h.slice(-49), board.map((r) => [...r])]);
+      setBoard(newBoard);
+      if (checkWin(newBoard, puzzle.solution)) {
+        setGameState('won');
+        setTimerRunning(false);
+        setShowConfetti(true);
+        recordBestTime('nonogram', time);
+        recordGame('nonogram', true);
+        audioService.playWin();
+      }
+    },
+    [board, gameState, puzzle, time]
+  );
+
+  const handleUndo = useCallback(() => {
+    setHistory((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      setBoard(last);
+      audioService.playClick();
+      return prev.slice(0, -1);
+    });
+  }, []);
 
   const handleHint = useCallback(() => {
     if (!puzzle || gameState === 'won' || gameState === 'lost') return;
@@ -421,7 +509,9 @@ export default function NonogramPage() {
 
         {(gameState === 'won' || gameState === 'lost') && (
           <div className={`game-message ${gameState}`}>
-            {gameState === 'won' ? '🎉 Puzzle Complete!' : '💀 Game Over!'}
+            {gameState === 'won'
+              ? `🎉 Solved${puzzle?.name ? `: ${puzzle.name}` : '!'}`
+              : '💀 Game Over!'}
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
               <button onClick={startNewGame} className="btn-primary">
                 Play Again
@@ -443,10 +533,18 @@ export default function NonogramPage() {
             hintCell={hintCell}
             onCellClick={handleCellClick}
             onToggleMark={handleToggleMark}
+            onDragApply={handleDragApply}
           />
         )}
 
-        <div style={{ marginTop: '12px' }}>
+        <div style={{ marginTop: '12px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
+          <button
+            onClick={handleUndo}
+            className="btn-secondary"
+            disabled={history.length === 0 || gameState === 'won' || gameState === 'lost'}
+          >
+            ↶ Undo
+          </button>
           <button
             onClick={handleHint}
             className="btn-secondary"

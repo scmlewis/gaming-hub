@@ -33,19 +33,15 @@ vi.mock('../../utils/sudoku', async () => {
 });
 
 describe('Board component', () => {
-  let setIntervalSpy: ReturnType<typeof vi.spyOn>;
-  let clearIntervalSpy: ReturnType<typeof vi.spyOn>;
-
   beforeEach(() => {
-    setIntervalSpy = vi
-      .spyOn(globalThis, 'setInterval')
-      .mockImplementation(() => 0 as unknown as number);
-    clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'setInterval').mockImplementation(
+      () => 0 as unknown as ReturnType<typeof setInterval>
+    );
+    vi.spyOn(globalThis, 'clearInterval').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    setIntervalSpy.mockRestore();
-    clearIntervalSpy.mockRestore();
+    vi.restoreAllMocks();
   });
 
   it('renders and allows entering a number via keyboard', async () => {

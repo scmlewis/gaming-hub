@@ -10,22 +10,18 @@ function renderWithRouter(ui: React.ReactElement) {
 }
 
 describe('Settings persistence on Sudoku page', () => {
-  let setIntervalSpy: ReturnType<typeof vi.spyOn>;
-  let clearIntervalSpy: ReturnType<typeof vi.spyOn>;
-
   beforeEach(() => {
-    setIntervalSpy = vi
-      .spyOn(globalThis, 'setInterval')
-      .mockImplementation(() => 0 as unknown as number);
-    clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'setInterval').mockImplementation(
+      () => 0 as unknown as ReturnType<typeof setInterval>
+    );
+    vi.spyOn(globalThis, 'clearInterval').mockImplementation(() => {});
     localStorage.clear();
     document.documentElement.removeAttribute('data-accent');
     document.documentElement.removeAttribute('data-theme');
   });
 
   afterEach(() => {
-    setIntervalSpy.mockRestore();
-    clearIntervalSpy.mockRestore();
+    vi.restoreAllMocks();
   });
 
   test('selecting an accent updates localStorage and document attribute', async () => {
