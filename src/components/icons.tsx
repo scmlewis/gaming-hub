@@ -15,6 +15,8 @@ export type IconName =
   | 'volume'
   | 'volumeX'
   | 'tetris'
+  | 'breakout'
+  | 'simon'
   | 'github'
   | 'trophy'
   | 'chart'
@@ -117,6 +119,27 @@ export default function Icon({ name, size = 28, className }: Props) {
           <rect x="9" y="15" width="6" height="6" fill="currentColor" fillOpacity="0.6" />
           <rect x="15" y="15" width="6" height="6" fill="currentColor" fillOpacity="0.35" />
           <rect x="9" y="9" width="6" height="6" fill="currentColor" fillOpacity="0.85" />
+        </svg>
+      );
+    case 'breakout':
+      return (
+        <svg {...common}>
+          <rect x="3" y="4" width="5" height="3" fill="currentColor" fillOpacity="0.85" />
+          <rect x="9.5" y="4" width="5" height="3" fill="currentColor" fillOpacity="0.55" />
+          <rect x="16" y="4" width="5" height="3" fill="currentColor" fillOpacity="0.85" />
+          <rect x="3" y="8.5" width="5" height="3" fill="currentColor" fillOpacity="0.45" />
+          <rect x="16" y="8.5" width="5" height="3" fill="currentColor" fillOpacity="0.65" />
+          <rect x="11" y="13.5" width="3" height="3" fill="currentColor" stroke="none" />
+          <rect x="7" y="18.5" width="10" height="2.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'simon':
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="8" height="8" fill="currentColor" fillOpacity="0.85" />
+          <rect x="13" y="3" width="8" height="8" fill="currentColor" fillOpacity="0.35" />
+          <rect x="3" y="13" width="8" height="8" fill="currentColor" fillOpacity="0.35" />
+          <rect x="13" y="13" width="8" height="8" fill="currentColor" fillOpacity="0.65" />
         </svg>
       );
     case 'sun':

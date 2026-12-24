@@ -175,6 +175,20 @@ export const audioService = {
     playTone('sawtooth', 140, 90, 0.14, 0.08, 0.09);
   },
 
+  playBrickHit(row = 0) {
+    const freq = 320 + (5 - Math.min(5, row)) * 90;
+    playTone('square', freq, freq * 1.18, 0.055, 0.065);
+  },
+
+  playPaddleHit() {
+    playTone('triangle', 220, 310, 0.05, 0.08);
+  },
+
+  playSimonTone(pad: 0 | 1 | 2 | 3, duration = 0.28) {
+    const freqs = [329.63, 261.63, 220.0, 164.81]; // E4, C4, A3, E3
+    playTone('square', freqs[pad], freqs[pad], duration, 0.085);
+  },
+
   playSuccess() {
     const notes = [261.63, 329.63, 392.0, 523.25];
     notes.forEach((freq, idx) => playTone('square', freq, freq, 0.14, 0.05, idx * 0.055));

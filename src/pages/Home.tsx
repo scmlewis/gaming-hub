@@ -93,6 +93,24 @@ const GAMES: GameDef[] = [
     to: '/nonogram',
     color: '#ff66c4',
   },
+  {
+    id: 'breakout',
+    title: 'Breakout',
+    category: 'REFLEX',
+    description: 'Smash neon bricks with angle control, particle bursts, and multi-hit levels.',
+    icon: <Icon name="breakout" />,
+    to: '/breakout',
+    color: '#ff8a3d',
+  },
+  {
+    id: 'simon',
+    title: 'Simon Says',
+    category: 'REFLEX',
+    description: 'Follow the glowing chiptune sequence as speed ramps up. Optional strict mode!',
+    icon: <Icon name="simon" />,
+    to: '/simon',
+    color: '#38ff9c',
+  },
 ];
 
 export default function Home() {
@@ -225,7 +243,8 @@ export default function Home() {
           <h1>GAMING HUB</h1>
         </div>
         <p className="home-tagline">
-          7 classic cabinets tuned for retro phosphor play<span className="crt-blink">_</span>
+          {GAMES.length} classic cabinets tuned for retro phosphor play
+          <span className="crt-blink">_</span>
         </p>
       </header>
 

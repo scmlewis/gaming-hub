@@ -10,6 +10,8 @@ const WordlePage = React.lazy(() => import('./pages/WordlePage'));
 const TetrisPage = React.lazy(() => import('./pages/TetrisPage'));
 const NonogramPage = React.lazy(() => import('./pages/NonogramPage'));
 const SnakePage = React.lazy(() => import('./pages/SnakePage'));
+const BreakoutPage = React.lazy(() => import('./pages/BreakoutPage'));
+const SimonPage = React.lazy(() => import('./pages/SimonPage'));
 
 function GameFallback() {
   return (
@@ -37,6 +39,8 @@ export default function App() {
               <Route path="/tetris" element={<TetrisPage />} />
               <Route path="/nonogram" element={<NonogramPage />} />
               <Route path="/snake" element={<SnakePage />} />
+              <Route path="/breakout" element={<BreakoutPage />} />
+              <Route path="/simon" element={<SimonPage />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

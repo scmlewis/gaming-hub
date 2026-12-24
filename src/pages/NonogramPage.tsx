@@ -196,6 +196,8 @@ function NonogramBoard({
       cells.push(
         <button
           key={`cell-${r}-${c}`}
+          data-row={r}
+          data-col={c}
           className={classes}
           style={{ gridColumn: maxRowClueGroups + c + 1, gridRow: maxColClueGroups + r + 1 }}
           onClick={() => onCellClick(r, c)}
@@ -232,6 +234,23 @@ function NonogramBoard({
       <div
         className="nonogram-board"
         onContextMenu={(e) => e.preventDefault()}
+        onTouchMove={(e) => {
+          if (gameState !== 'waiting' && gameState !== 'playing') return;
+          const touch = e.touches[0];
+          if (!touch) return;
+          const el = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement | null;
+          if (!el || !el.dataset.row || !el.dataset.col) return;
+          const tr = Number(el.dataset.row);
+          const tc = Number(el.dataset.col);
+          if (!dragActionRef.current) {
+            const cur = board[tr]?.[tc];
+            dragActionRef.current = cur === 'filled' ? 'empty' : 'filled';
+          }
+          onDragApply(tr, tc, dragActionRef.current);
+        }}
+        onTouchEnd={() => {
+          dragActionRef.current = null;
+        }}
         style={
           {
             gridTemplateColumns: `repeat(${maxRowClueGroups}, auto) repeat(${size}, var(--cell-size))`,

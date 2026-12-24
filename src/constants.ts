@@ -26,6 +26,8 @@ export const STORAGE_KEYS = {
   TETRIS_BEST: 'tetris-best',
   NONOGRAM_BEST: 'nonogram-best',
   NONOGRAM_SIZE: 'nonogram-size',
+  BREAKOUT_BEST: 'breakout-best',
+  SIMON_BEST: 'simon-best',
 } as const;
 
 export const DEFAULT_VALUES = {

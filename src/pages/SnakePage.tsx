@@ -506,6 +506,61 @@ export default function SnakePage() {
         </div>
       </div>
 
+      <div className="snake-dpad mobile-only" role="group" aria-label="Snake directional pad">
+        <div className="snake-dpad-row">
+          <button
+            type="button"
+            className="snake-dpad-btn"
+            aria-label="Move up"
+            onTouchStart={(e) => {
+              e.preventDefault();
+              queueDirection('UP');
+            }}
+            onClick={() => queueDirection('UP')}
+          >
+            ▲
+          </button>
+        </div>
+        <div className="snake-dpad-row">
+          <button
+            type="button"
+            className="snake-dpad-btn"
+            aria-label="Move left"
+            onTouchStart={(e) => {
+              e.preventDefault();
+              queueDirection('LEFT');
+            }}
+            onClick={() => queueDirection('LEFT')}
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            className="snake-dpad-btn"
+            aria-label="Move down"
+            onTouchStart={(e) => {
+              e.preventDefault();
+              queueDirection('DOWN');
+            }}
+            onClick={() => queueDirection('DOWN')}
+          >
+            ▼
+          </button>
+          <button
+            type="button"
+            className="snake-dpad-btn"
+            aria-label="Move right"
+            onTouchStart={(e) => {
+              e.preventDefault();
+              queueDirection('RIGHT');
+            }}
+            onClick={() => queueDirection('RIGHT')}
+          >
+            ▶
+          </button>
+        </div>
+      </div>
+
       <div className="game-instructions">
         <p>Arrow keys or WASD to move • Space/P to pause • Swipe on mobile • ◆ = +3 bonus</p>
       </div>

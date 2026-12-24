@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createBag, createEmptyBoard, createTetromino, getKickOffsets } from '../tetris';
 import { createInitialSnake, isOppositeDirection, moveSnake } from '../snake';
 import { computeClues, generatePuzzle, isLineSolved } from '../nonogram';
+import { createLevelBricks, getBallSpeed } from '../breakout';
+import { getPlaybackInterval, nextPad, SIMON_PADS } from '../simon';
 import { getAchievements, getStats, recordGame, recordScore, recordWordleWin } from '../stats';
 
 describe('tetris utils', () => {
@@ -82,5 +84,25 @@ describe('stats utils', () => {
     expect(getStats('wordle').wordleDistribution?.[2]).toBe(1);
     const blockBuster = getAchievements().find((a) => a.id === 'tetris-pro');
     expect(blockBuster?.unlocked).toBe(true);
+  });
+});
+
+describe('breakout utils', () => {
+  it('createLevelBricks builds level grids and scales speed', () => {
+    const lvl1 = createLevelBricks(1);
+    const lvl3 = createLevelBricks(3);
+    expect(lvl1.length).toBeGreaterThan(0);
+    expect(lvl3.length).toBeGreaterThanOrEqual(lvl1.length);
+    expect(lvl3.some((b) => b.maxHp === 2)).toBe(true);
+    expect(getBallSpeed(3)).toBeGreaterThan(getBallSpeed(1));
+  });
+});
+
+describe('simon utils', () => {
+  it('has 4 pads and speeds up on higher rounds', () => {
+    expect(SIMON_PADS).toHaveLength(4);
+    expect(getPlaybackInterval(8)).toBeLessThan(getPlaybackInterval(1));
+    const pad = nextPad([0, 0]);
+    expect(pad).not.toBe(0);
   });
 });

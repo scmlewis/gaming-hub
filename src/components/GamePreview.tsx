@@ -160,6 +160,36 @@ export default function GamePreview({ gameId, color }: Props) {
           }
         }
         ctx.globalAlpha = 1;
+      } else if (gameId === 'breakout') {
+        const cols = 8;
+        const bw = 22;
+        const gap = 4;
+        const ox = 18;
+        const rowColors = ['#ff4d79', '#ffb000', '#38ff9c'];
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < cols; c++) {
+            if ((r + c) % 7 === 0) continue;
+            ctx.fillStyle = rowColors[r];
+            ctx.fillRect(ox + c * (bw + gap), 6 + r * 8, bw, 6);
+          }
+        }
+        const px = 90 + Math.sin(t / 450) * 65;
+        ctx.fillStyle = '#ffb066';
+        ctx.fillRect(px, 44, 46, 5);
+        const bx = 113 + Math.sin(t / 320) * 70;
+        const by = 28 + Math.abs(Math.sin(t / 240)) * 13;
+        ctx.fillStyle = '#fff6e0';
+        ctx.fillRect(bx - 3, by - 3, 6, 6);
+      } else if (gameId === 'simon') {
+        const pads = ['#38ff9c', '#ff4d79', '#ffb000', '#00e5ff'];
+        const lit = Math.floor(t / 450) % 4;
+        for (let i = 0; i < 4; i++) {
+          const x = 44 + i * 40;
+          ctx.fillStyle = pads[i];
+          ctx.globalAlpha = i === lit ? 1 : 0.25;
+          ctx.fillRect(x, 12, 30, 30);
+        }
+        ctx.globalAlpha = 1;
       }
 
       if (!prefersReduced) {

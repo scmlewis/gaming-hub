@@ -1,6 +1,6 @@
 # Gaming Hub // Retro CRT Arcade
 
-A collection of **7 classic arcade and puzzle cabinets** built with React, TypeScript, and Vite — styled as a crisp phosphor **retro CRT arcade** with toggleable scanlines, Web Audio chiptune sound effects, local stats, and achievements.
+A collection of **9 classic arcade and puzzle cabinets** built with React, TypeScript, and Vite — styled as a crisp phosphor **retro CRT arcade** with toggleable scanlines, Web Audio chiptune sound effects, local stats, and achievements.
 
 🎮 **Live Demo:** [https://gaming-hub-mu.vercel.app](https://gaming-hub-mu.vercel.app)
 
@@ -12,7 +12,9 @@ A collection of **7 classic arcade and puzzle cabinets** built with React, TypeS
 - **Sudoku** — 6×6 & 9×9 grids, difficulty levels, pencil notes, hints, undo/redo, conflict highlighting, save/load, and shareable seed URLs.
 - **Minesweeper** — Beginner, Intermediate, Expert, and custom boards (up to 50×50), first-click safety, chord clicking, flag mode, and long-press mobile controls.
 - **2048** — 5 phosphor/accent themes, undo history (up to 100 moves), AI move hints, smooth animations, and keep-playing mode.
-- **Nonogram** — 5×5, 10×10, and 15×15 grids, curated named pixel-art puzzles, clue auto-strikethrough, hints, fill/mark modes, and best-time tracking.
+- **Nonogram** — 5×5, 10×10, and 15×15 grids, curated named pixel-art puzzles, clue auto-strikethrough, hints, fill/mark modes, touch drag-to-fill, undo, and best-time tracking.
+- **Breakout** — HTML5 Canvas brick breaker with angle-based paddle deflection, phosphor particle bursts, multi-hit levels, lives, and mouse/touch/keyboard controls.
+- **Simon Says** — 4-pad audio memory cabinet powered by Web Audio chiptune tones, ramping playback speed, optional strict mode, and keyboard/touch pads.
 
 ## Hub Features
 

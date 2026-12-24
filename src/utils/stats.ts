@@ -7,7 +7,9 @@ export type GameId =
   | 'wordle'
   | 'snake'
   | 'tetris'
-  | 'nonogram';
+  | 'nonogram'
+  | 'breakout'
+  | 'simon';
 
 export type GameStats = {
   played: number;
@@ -40,6 +42,8 @@ const GAME_IDS: GameId[] = [
   'snake',
   'tetris',
   'nonogram',
+  'breakout',
+  'simon',
 ];
 
 function getDefaultStats(): GameStats {
@@ -63,6 +67,8 @@ function getDefaultAllStats(): AllStats {
     snake: getDefaultStats(),
     tetris: getDefaultStats(),
     nonogram: getDefaultStats(),
+    breakout: getDefaultStats(),
+    simon: getDefaultStats(),
   };
 }
 
@@ -262,9 +268,9 @@ export function getAchievements(): Achievement[] {
     {
       id: 'completionist',
       title: 'Full Arcade Pass',
-      description: 'Play all 7 arcade cabinets.',
+      description: 'Play all 9 arcade cabinets.',
       icon: '👾',
-      unlocked: uniquePlayed >= 7,
+      unlocked: uniquePlayed >= GAME_IDS.length,
     },
     {
       id: 'streak-3',
@@ -307,6 +313,20 @@ export function getAchievements(): Achievement[] {
       description: 'Win 3 games of Wordle.',
       icon: '🔤',
       unlocked: all.wordle.won >= 3,
+    },
+    {
+      id: 'brick-breaker',
+      title: 'Wall Breaker',
+      description: 'Score 500+ in Breakout.',
+      icon: '🧱',
+      unlocked: (all.breakout.bestScore ?? 0) >= 500,
+    },
+    {
+      id: 'simon-master',
+      title: 'Echo Memory',
+      description: 'Reach round 6 in Simon Says.',
+      icon: '🎵',
+      unlocked: (all.simon.bestScore ?? 0) >= 6,
     },
   ];
 }
