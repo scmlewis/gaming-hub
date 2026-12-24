@@ -451,12 +451,13 @@ export default function BreakoutPage() {
           position: 'relative',
           display: 'inline-block',
           width: '100%',
-          maxWidth: CANVAS_W,
+          maxWidth: `min(${CANVAS_W}px, calc((100dvh - 210px) * 0.92))`,
           border: '2px solid rgba(255, 138, 61, 0.5)',
           borderRadius: 6,
           overflow: 'hidden',
           boxShadow: '0 0 24px rgba(255, 138, 61, 0.18)',
           touchAction: 'none',
+          overscrollBehavior: 'none',
         }}
         onMouseMove={(e) => {
           if (statusRef.current === 'playing') movePaddleToClientX(e.clientX);

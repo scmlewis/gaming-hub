@@ -261,16 +261,43 @@
 @media (max-width: 640px) {
   .game-2048-header {
     gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .game-2048-scores {
+    gap: 8px;
+  }
+
+  .game-2048-score-box {
+    padding: 6px 14px;
+    min-width: 78px;
+  }
+
+  .game-2048-score-label {
+    font-size: 10px;
+    margin-bottom: 2px;
+  }
+
+  .game-2048-score-value {
+    font-size: 20px;
+  }
+
+  .game-2048-grid {
+    --2048-cell: min(72px, calc((100vw - 64px) / 4), calc((100dvh - 280px) / 4));
+    --2048-gap: 8px;
+    --2048-pad: 10px;
+    touch-action: none;
+    overscroll-behavior: none;
   }
 
   .game-2048-undo-btn,
   .game-2048-hint-btn {
     padding: 6px 10px;
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .game-2048-new-btn {
-    padding: 6px 14px;
-    font-size: 13px;
+    padding: 6px 12px;
+    font-size: 12px;
   }
 }

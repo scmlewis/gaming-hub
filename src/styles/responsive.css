@@ -33,17 +33,31 @@
   }
 
   .game-layout {
-    padding: 8px 8px 24px;
+    padding: 6px 6px calc(10px + env(safe-area-inset-bottom, 0));
+    min-height: 100dvh;
+    overscroll-behavior: none;
   }
 
   .crt-screen-frame {
-    padding: 12px 8px;
+    padding: 10px 8px;
+  }
+
+  .game-instructions {
+    font-size: 11px;
+    margin-top: 6px;
+    padding: 0 4px;
+    line-height: 1.3;
+  }
+
+  .nonogram-board {
+    touch-action: none;
+    overscroll-behavior: none;
   }
 
   .game-header {
-    margin: 0 auto 10px;
-    gap: 8px;
-    padding: 8px 10px;
+    margin: 0 auto 8px;
+    gap: 6px;
+    padding: 6px 8px;
   }
 
   .game-title {
@@ -321,9 +335,9 @@
 
   /* 2048 */
   .game-2048-grid {
-    --2048-cell: min(64px, calc((100vw - 80px) / 4));
+    --2048-cell: min(68px, calc((100vw - 64px) / 4), calc((100dvh - 280px) / 4));
     --2048-gap: 8px;
-    --2048-pad: 12px;
+    --2048-pad: 10px;
   }
 
   .game-2048-toolbar {
@@ -368,9 +382,9 @@
   }
 
   .game-2048-grid {
-    --2048-cell: min(56px, calc((100vw - 60px) / 4));
+    --2048-cell: min(62px, calc((100vw - 56px) / 4), calc((100dvh - 270px) / 4));
     --2048-gap: 6px;
-    --2048-pad: 10px;
+    --2048-pad: 8px;
   }
 
   .tile-2048 {

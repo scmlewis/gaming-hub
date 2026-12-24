@@ -68,6 +68,22 @@
 
 /* Larger cell and reduced hover/shine on touch devices */
 @media (max-width: 768px) {
+  .wordle-page {
+    padding-bottom: 6px;
+  }
+  .wordle-board {
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .wordle-row {
+    gap: 5px;
+  }
+  .wordle-keyboard {
+    gap: 5px;
+  }
+  .keyboard-row {
+    gap: 4px;
+  }
   .board {
     gap: 6px;
   }
