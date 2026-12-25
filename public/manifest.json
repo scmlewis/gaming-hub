@@ -1,0 +1,18 @@
+{
+  "name": "Gaming Hub — Retro CRT Arcade",
+  "short_name": "Gaming Hub",
+  "description": "9 classic puzzle and reflex cabinets in a retro CRT phosphor arcade.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a09",
+  "theme_color": "#070a09",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

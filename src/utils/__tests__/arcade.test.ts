@@ -4,7 +4,14 @@ import { createInitialSnake, isOppositeDirection, moveSnake } from '../snake';
 import { computeClues, generatePuzzle, isLineSolved } from '../nonogram';
 import { createLevelBricks, getBallSpeed } from '../breakout';
 import { getPlaybackInterval, nextPad, SIMON_PADS } from '../simon';
-import { getAchievements, getStats, recordGame, recordScore, recordWordleWin } from '../stats';
+import {
+  getAchievements,
+  getArcadeRank,
+  getStats,
+  recordGame,
+  recordScore,
+  recordWordleWin,
+} from '../stats';
 
 describe('tetris utils', () => {
   it('createBag returns all 7 unique tetrominoes', () => {
@@ -104,5 +111,15 @@ describe('simon utils', () => {
     expect(getPlaybackInterval(8)).toBeLessThan(getPlaybackInterval(1));
     const pad = nextPad([0, 0]);
     expect(pad).not.toBe(0);
+  });
+});
+
+describe('arcade rank', () => {
+  it('computes XP and level from recorded activity', () => {
+    recordGame('simon', true);
+    const rank = getArcadeRank();
+    expect(rank.xp).toBeGreaterThan(0);
+    expect(rank.level).toBeGreaterThanOrEqual(1);
+    expect(rank.title.length).toBeGreaterThan(0);
   });
 });

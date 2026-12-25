@@ -289,3 +289,88 @@ textarea,
   font-weight: 600;
   margin-top: 2px;
 }
+
+/* Custom CRT Phosphor Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) var(--bg-primary);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Modal entrance animation */
+@keyframes overlayFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-overlay {
+  animation: overlayFade 0.14s ease-out;
+}
+
+/* Phosphor corner brackets on cabinet screen frame */
+.crt-screen-frame {
+  position: relative;
+}
+
+.crt-screen-frame::before,
+.crt-screen-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--game-accent, var(--accent));
+  opacity: 0.7;
+}
+
+.crt-screen-frame::before {
+  top: 6px;
+  left: 6px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+
+.crt-screen-frame::after {
+  bottom: 6px;
+  right: 6px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+}
+
+/* Topbar volume control */
+.volume-control-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.volume-slider {
+  width: 64px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}

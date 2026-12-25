@@ -9,6 +9,7 @@ import {
   exportAllData,
   getAchievements,
   getAllStats,
+  getArcadeRank,
   getBestStreak,
   getRecentGame,
   getTotalGamesPlayed,
@@ -114,8 +115,17 @@ const GAMES: GameDef[] = [
 ];
 
 export default function Home() {
-  const { crtEnabled, toggleCrt, phosphor, setPhosphor, muted, toggleMute, showToast } =
-    useArcade();
+  const {
+    crtEnabled,
+    toggleCrt,
+    phosphor,
+    setPhosphor,
+    muted,
+    toggleMute,
+    volume,
+    setVolume,
+    showToast,
+  } = useArcade();
   const [category, setCategory] = useState<Category>('ALL');
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -130,6 +140,7 @@ export default function Home() {
     const recentId = getRecentGame();
     const achievements = getAchievements();
     const unlocked = achievements.filter((a) => a.unlocked).length;
+    const rank = getArcadeRank();
     return {
       all,
       totalPlayed,
@@ -138,6 +149,7 @@ export default function Home() {
       recentId,
       unlocked,
       totalAch: achievements.length,
+      rank,
     };
   }, [refreshTick]);
 
@@ -227,10 +239,33 @@ export default function Home() {
             <Icon name="crt" size={14} />
             <span>CRT {crtEnabled ? 'ON' : 'OFF'}</span>
           </button>
-          <button type="button" className="topbar-chip" onClick={toggleMute}>
-            <Icon name={muted ? 'volumeX' : 'volume'} size={14} />
-            <span>{muted ? 'MUTED' : 'SFX ON'}</span>
-          </button>
+          <div className="volume-control-inline" title={`SFX Volume: ${Math.round(volume * 100)}%`}>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: muted ? 'var(--text-tertiary)' : 'var(--accent)',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                padding: 0,
+              }}
+            >
+              <Icon name={muted ? 'volumeX' : 'volume'} size={14} />
+            </button>
+            <input
+              type="range"
+              className="volume-slider"
+              min={0}
+              max={1}
+              step={0.05}
+              value={muted ? 0 : volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              aria-label="SFX volume"
+            />
+          </div>
         </div>
       </nav>
 
@@ -261,6 +296,19 @@ export default function Home() {
         <div className="telemetry-card">
           <span className="telemetry-label">BEST STREAK</span>
           <span className="telemetry-value">{statsSnapshot.bestStreak}</span>
+        </div>
+        <div className="telemetry-card xp-card">
+          <div className="xp-head">
+            <span className="telemetry-label">
+              LVL {statsSnapshot.rank.level} · {statsSnapshot.rank.title}
+            </span>
+            <span className="xp-nums">
+              {statsSnapshot.rank.xp}/{statsSnapshot.rank.nextXp} XP
+            </span>
+          </div>
+          <div className="xp-track">
+            <div className="xp-fill" style={{ width: `${statsSnapshot.rank.progressPct}%` }} />
+          </div>
         </div>
         {recentGame ? (
           <Link to={recentGame.to} className="telemetry-card continue-link">

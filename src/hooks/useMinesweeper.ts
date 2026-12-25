@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { STORAGE_KEYS, MINESWEEPER_MAX_ROWS, MINESWEEPER_MAX_COLS } from '../constants';
-import { recordGame } from '../utils/stats';
+import { recordBestTime, recordGame } from '../utils/stats';
 import { audioService } from '../utils/audio';
 import {
   MineGrid,
@@ -89,7 +89,7 @@ export default function useMinesweeper() {
       ) {
         setGrid(toggleFlag(currentGrid, row, col));
         triggerHaptic(10);
-        audioService.playClick();
+        audioService.playFlag();
         return;
       }
 
@@ -109,6 +109,7 @@ export default function useMinesweeper() {
           setGameState('won');
           setTimerRunning(false);
           setShowConfetti(true);
+          recordBestTime('minesweeper', time);
           recordGame('minesweeper', true);
           audioService.playWin();
         } else {
@@ -137,7 +138,7 @@ export default function useMinesweeper() {
         audioService.playMove();
       }
     },
-    [config.cols, config.mines, config.rows, flagMode, gameState, grid, triggerHaptic]
+    [config.cols, config.mines, config.rows, flagMode, gameState, grid, time, triggerHaptic]
   );
 
   function handleCustomConfigChange(field: 'rows' | 'cols' | 'mines', value: string) {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { GameStats } from '../utils/stats';
 
 type Props = {
@@ -16,6 +16,15 @@ function formatDuration(seconds?: number): string {
 }
 
 export default function StatsModal({ open, onClose, gameName, stats }: Props) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;

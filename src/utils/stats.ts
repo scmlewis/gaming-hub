@@ -227,6 +227,41 @@ export function getBestStreak(): number {
   return Math.max(...GAME_IDS.map((id) => all[id].maxStreak), 0);
 }
 
+export type ArcadeRank = {
+  xp: number;
+  level: number;
+  title: string;
+  progressPct: number;
+  nextXp: number;
+};
+
+const RANK_TITLES = [
+  'ROOKIE',
+  'COIN OP',
+  'CHALLENGER',
+  'HIGH SCORER',
+  'ARCADE ACE',
+  'QUARTER MASTER',
+  'CRT LEGEND',
+];
+
+export function getArcadeRank(): ArcadeRank {
+  const all = loadStats();
+  const totalPlayed = GAME_IDS.reduce((sum, id) => sum + all[id].played, 0);
+  const totalWins = GAME_IDS.reduce((sum, id) => sum + all[id].won, 0);
+  const maxStreak = Math.max(...GAME_IDS.map((id) => all[id].maxStreak), 0);
+  const unlockedAch = getAchievements().filter((a) => a.unlocked).length;
+
+  const xp = totalPlayed * 15 + totalWins * 40 + maxStreak * 25 + unlockedAch * 60;
+  const step = 200;
+  const level = Math.floor(xp / step) + 1;
+  const nextXp = level * step;
+  const progressPct = Math.round(((xp % step) / step) * 100);
+  const title = RANK_TITLES[Math.min(level - 1, RANK_TITLES.length - 1)];
+
+  return { xp, level, title, progressPct, nextXp };
+}
+
 export function getRecentGame(): GameId | null {
   const raw = safeRead(RECENT_KEY);
   return GAME_IDS.includes(raw as GameId) ? (raw as GameId) : null;

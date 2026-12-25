@@ -279,6 +279,16 @@ export default function MinesweeperPage() {
             </div>
             <span className="stat-label mobile-only">Mines</span>
           </div>
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={startNewGame}
+            aria-label="Reset game"
+            title="New Game"
+            style={{ fontSize: 22, width: 46, height: 46, alignSelf: 'center' }}
+          >
+            {gameState === 'won' ? '😎' : gameState === 'lost' ? '💀' : '🙂'}
+          </button>
           <div className="stat" title="Elapsed time">
             <span className="stat-icon">⏱️</span>
             <div className="stat-display">
